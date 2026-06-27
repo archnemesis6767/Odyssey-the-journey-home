@@ -1,0 +1,910 @@
+cat > /tmp/build_odyssey.py << 'PYEOF'
+html = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ODYSSEY — A Christopher Nolan Film</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap');
+:root{--gold:#C9A84C;--gold-l:#F0D080;--gold-d:#7A5C1E;--marble:#DDD5BE;--deep:#060508;}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--deep);color:var(--marble);font-family:'EB Garamond',serif;overflow-x:hidden;cursor:none;}
+
+#progress{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--gold-d),var(--gold),var(--gold-l));z-index:10001;width:0%;transition:width .1s linear;pointer-events:none;}
+
+#cur-dot{position:fixed;width:5px;height:5px;border-radius:50%;background:var(--gold);pointer-events:none;z-index:99999;transform:translate(-50%,-50%);}
+#cur{position:fixed;width:26px;height:26px;pointer-events:none;z-index:99998;transform:translate(-50%,-50%);transition:transform .12s;}
+#cur svg{width:100%;height:100%;}
+#cur.h{transform:translate(-50%,-50%) scale(1.7);}
+#cur-ring{position:fixed;pointer-events:none;z-index:99997;border-radius:50%;border:1px solid rgba(201,168,76,.4);width:52px;height:52px;transform:translate(-50%,-50%);transition:width .5s,height .5s,opacity .4s;opacity:0;}
+
+#intro{position:fixed;inset:0;background:#000;z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;}
+#iq{font-family:'Cinzel',serif;font-size:clamp(12px,1.7vw,19px);color:var(--gold);text-align:center;max-width:650px;line-height:2.1;opacity:0;letter-spacing:.12em;padding:0 40px;}
+#ifog{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 20%,#000 75%);opacity:0;pointer-events:none;}
+#ifl{position:absolute;inset:0;background:rgba(200,220,255,.15);opacity:0;pointer-events:none;}
+
+#bg-canvas,#pt-canvas,#lt-canvas{position:fixed;inset:0;pointer-events:none;}
+#bg-canvas{z-index:0;}#pt-canvas{z-index:1;}#lt-canvas{z-index:2;opacity:0;}
+
+nav{position:fixed;top:0;left:0;right:0;padding:20px 7vw;display:flex;justify-content:space-between;align-items:center;z-index:1000;background:linear-gradient(to bottom,rgba(6,5,8,.94),transparent);opacity:0;transition:opacity .8s;}
+nav.show{opacity:1;}
+.nav-logo{font-family:'Cinzel Decorative',serif;font-size:13px;letter-spacing:.35em;color:var(--gold);}
+.nav-links{display:flex;gap:24px;list-style:none;}
+.nav-links a{font-family:'Cinzel',serif;font-size:9px;letter-spacing:.35em;color:var(--marble);text-decoration:none;opacity:.38;transition:opacity .3s,color .3s;text-transform:uppercase;position:relative;padding-bottom:3px;}
+.nav-links a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:1px;background:var(--gold);transition:width .3s;}
+.nav-links a:hover{opacity:1;color:var(--gold);}
+.nav-links a:hover::after{width:100%;}
+@media(max-width:768px){.nav-links{display:none;}}
+
+#sw{position:relative;z-index:10;}
+
+/* HERO */
+#hero{height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;overflow:hidden;}
+.hbg{position:absolute;inset:0;background:url('https://images.unsplash.com/photo-1604537529428-15bcbeecfe4d?w=1800&q=85') center/cover no-repeat;filter:brightness(.14) saturate(.5);z-index:0;}
+.hov{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(201,168,76,.06) 0%,transparent 55%),linear-gradient(to bottom,rgba(6,5,8,.2) 0%,rgba(6,5,8,.05) 40%,rgba(6,5,8,.65) 85%,#060508 100%);z-index:1;}
+.hcnt{position:relative;z-index:5;text-align:center;will-change:transform;}
+.h-badge{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(201,168,76,.28);padding:7px 18px;margin-bottom:26px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:.4em;color:var(--gold);opacity:0;transition:opacity 1s .2s;}
+.h-badge.vis{opacity:.68;}
+.h-badge::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--gold-l);box-shadow:0 0 8px var(--gold);animation:bp 2s ease-in-out infinite;}
+@keyframes bp{0%,100%{opacity:.6}50%{opacity:1;box-shadow:0 0 14px var(--gold);}}
+.h-eye{font-family:'Cinzel',serif;font-size:10px;letter-spacing:.55em;color:var(--gold);opacity:.58;margin-bottom:20px;text-transform:uppercase;}
+.h-title{font-family:'Cinzel Decorative',serif;font-size:clamp(52px,11vw,145px);font-weight:700;line-height:.87;background:linear-gradient(155deg,#6B4F10 0%,#E8C868 32%,#F5DC90 50%,#C9A84C 70%,#8B6418 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 80px rgba(201,168,76,.28));opacity:0;transform:translateY(24px);transition:opacity 1.8s,transform 1.8s;}
+.h-title.vis{opacity:1;transform:translateY(0);}
+.h-sub{font-family:'Cinzel',serif;font-size:clamp(9px,1.15vw,13px);letter-spacing:.48em;color:var(--gold-l);margin-top:20px;opacity:0;transition:opacity 1.2s .4s;}
+.h-sub.vis{opacity:.7;}
+.h-dir{font-family:'EB Garamond',serif;font-style:italic;font-size:clamp(14px,1.3vw,18px);color:var(--marble);margin-top:9px;opacity:0;transition:opacity 1s .8s;letter-spacing:.12em;}
+.h-dir.vis{opacity:.48;}
+.scue{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;opacity:0;animation:fup 1s ease 6s forwards;z-index:5;}
+.scue span{font-family:'Cinzel',serif;font-size:8px;letter-spacing:.5em;color:var(--gold);opacity:.4;}
+.sln{width:1px;height:48px;background:linear-gradient(to bottom,var(--gold),transparent);animation:lp 2.5s ease-in-out infinite;}
+@keyframes lp{0%,100%{opacity:.18;transform:scaleY(1)}50%{opacity:.8;transform:scaleY(1.05)}}
+@keyframes fup{to{opacity:1}}
+
+/* SECTIONS */
+.sec{min-height:100vh;padding:108px 7vw;position:relative;overflow:hidden;}
+.slabel{font-family:'Cinzel',serif;font-size:9px;letter-spacing:.6em;color:var(--gold);opacity:.38;text-transform:uppercase;margin-bottom:12px;display:block;}
+.stitle{font-family:'Cinzel Decorative',serif;font-size:clamp(24px,4.2vw,54px);font-weight:400;line-height:1.06;color:var(--gold-l);margin-bottom:30px;}
+.sbody{font-size:clamp(15px,1.28vw,18px);line-height:1.96;color:var(--marble);opacity:.8;max-width:660px;}
+.ft{position:absolute;top:0;left:0;right:0;height:88px;background:linear-gradient(to bottom,#060508,transparent);z-index:3;pointer-events:none;}
+.fb{position:absolute;bottom:0;left:0;right:0;height:88px;background:linear-gradient(to top,#060508,transparent);z-index:3;pointer-events:none;}
+.qb{border-left:2px solid var(--gold-d);padding:20px 32px;margin:30px 0;max-width:640px;background:rgba(201,168,76,.025);}
+.qt{font-style:italic;font-size:clamp(15px,1.55vw,20px);line-height:1.88;color:var(--gold-l);opacity:.9;}
+.qa{font-family:'Cinzel',serif;font-size:9px;letter-spacing:.4em;color:var(--gold);opacity:.38;margin-top:11px;}
+.r{opacity:0;transform:translateY(22px);transition:opacity .9s,transform .9s;}
+.r.on{opacity:1;transform:translateY(0);}
+.r2{opacity:0;transform:translateY(22px);transition:opacity .9s .13s,transform .9s .13s;}
+.r2.on{opacity:1;transform:translateY(0);}
+.r3{opacity:0;transform:translateY(22px);transition:opacity .9s .25s,transform .9s .25s;}
+.r3.on{opacity:1;transform:translateY(0);}
+.img-cap{font-family:'Cinzel',serif;font-size:8px;letter-spacing:.38em;color:var(--gold);opacity:.28;margin-top:8px;text-align:center;}
+
+/* HOMER */
+#homer{background:linear-gradient(180deg,rgba(6,5,8,0) 0%,rgba(12,8,3,.97) 11%,rgba(12,8,3,.97) 89%,rgba(6,5,8,0) 100%);}
+.homer-lay{display:grid;grid-template-columns:1fr 1.45fr;gap:72px;align-items:center;max-width:1120px;}
+@media(max-width:800px){.homer-lay{grid-template-columns:1fr;gap:32px;}}
+.homer-iw{position:relative;}
+.homer-iw::after{content:'';position:absolute;inset:-6px;border:1px solid rgba(201,168,76,.06);pointer-events:none;}
+.homer-glow{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 95%,rgba(201,168,76,.09) 0%,transparent 65%);pointer-events:none;}
+
+/* CARDS */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:2px;margin-top:38px;max-width:1120px;}
+.card{border:1px solid rgba(201,168,76,.08);background:rgba(10,8,5,.78);padding:26px;position:relative;overflow:hidden;transition:border-color .3s,background .3s,transform .3s;}
+.card::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:0;transition:opacity .3s;}
+.card:hover{border-color:rgba(201,168,76,.35);background:rgba(17,13,5,.85);transform:translateY(-3px);}
+.card:hover::after{opacity:1;}
+.cnum{font-family:'Cinzel',serif;font-size:9px;color:var(--gold);opacity:.35;letter-spacing:.35em;margin-bottom:11px;}
+.card h3{font-family:'Cinzel',serif;font-size:13px;color:var(--gold-l);margin-bottom:8px;font-weight:600;letter-spacing:.05em;}
+.card p{font-size:13px;line-height:1.78;opacity:.68;}
+
+/* GREECE */
+#greece{background:linear-gradient(180deg,rgba(6,5,8,0) 0%,rgba(3,7,19,.97) 11%,rgba(3,7,19,.97) 89%,rgba(6,5,8,0) 100%);}
+.greece-imgs{display:grid;grid-template-columns:1.55fr 1fr;gap:3px;margin-top:38px;max-width:960px;height:440px;}
+.gi{overflow:hidden;position:relative;}
+.gi img{width:100%;height:100%;object-fit:cover;filter:grayscale(.5) brightness(.45) saturate(.8) sepia(.18);transition:filter .6s,transform .6s;display:block;}
+.gi:hover img{filter:grayscale(.15) brightness(.62) saturate(1) sepia(.08);transform:scale(1.03);}
+.gi-sub{display:grid;grid-template-rows:1fr 1fr;gap:3px;}
+.gi-ov{position:absolute;inset:0;background:linear-gradient(to top,rgba(6,5,8,.62) 0%,transparent 52%);}
+.gi-lbl{position:absolute;bottom:13px;left:13px;font-family:'Cinzel',serif;font-size:7px;letter-spacing:.4em;color:var(--gold);opacity:.52;z-index:2;}
+
+/* TROY */
+#troy{background:linear-gradient(180deg,rgba(6,5,8,0) 0%,rgba(18,3,3,.97) 11%,rgba(18,3,3,.97) 89%,rgba(6,5,8,0) 100%);}
+.troy-lay{display:grid;grid-template-columns:1fr 1fr;gap:64px;max-width:1120px;align-items:start;}
+@media(max-width:800px){.troy-lay{grid-template-columns:1fr;}}
+.timeline{position:relative;padding:28px 0;}
+.timeline::before{content:'';position:absolute;left:0;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,transparent,rgba(150,55,20,.55),rgba(201,168,76,.4),rgba(150,55,20,.55),transparent);}
+.tli{padding:0 0 36px 36px;position:relative;opacity:0;transform:translateX(-14px);transition:opacity .7s,transform .7s;}
+.tli.on{opacity:1;transform:translateX(0);}
+.tldot{position:absolute;left:-5px;top:4px;width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold-d);}
+.tlyr{font-family:'Cinzel',serif;font-size:9px;color:var(--gold);letter-spacing:.3em;margin-bottom:5px;opacity:.6;}
+.tlev{font-family:'Cinzel',serif;font-size:15px;color:var(--gold-l);margin-bottom:8px;}
+.tldc{font-size:13px;line-height:1.82;opacity:.62;max-width:440px;}
+
+/* BOOKS */
+#books{padding:96px 0;}
+.bkhd{text-align:center;padding:0 7vw 52px;}
+.rail-hint{padding:0 7vw;margin-bottom:14px;font-family:'Cinzel',serif;font-size:8px;letter-spacing:.4em;color:var(--gold);opacity:.32;display:flex;align-items:center;gap:12px;}
+.rail-hint::after{content:'';flex:1;height:1px;background:linear-gradient(to right,rgba(201,168,76,.18),transparent);}
+.rail-wrap{position:relative;}
+.rfade-l{position:absolute;left:0;top:0;bottom:0;width:56px;background:linear-gradient(to right,rgba(6,5,8,.96),transparent);z-index:5;pointer-events:none;}
+.rfade-r{position:absolute;right:0;top:0;bottom:0;width:56px;background:linear-gradient(to left,rgba(6,5,8,.96),transparent);z-index:5;pointer-events:none;}
+.h-rail{display:flex;overflow-x:auto;padding-bottom:10px;gap:0;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;}
+.h-rail::-webkit-scrollbar{height:3px;}
+.h-rail::-webkit-scrollbar-track{background:rgba(201,168,76,.05);}
+.h-rail::-webkit-scrollbar-thumb{background:rgba(201,168,76,.35);border-radius:2px;}
+.h-rail::-webkit-scrollbar-thumb:hover{background:rgba(201,168,76,.6);}
+.h-rail{scrollbar-width:thin;scrollbar-color:rgba(201,168,76,.35) rgba(201,168,76,.05);}
+.bkc{flex:0 0 300px;border-right:1px solid rgba(201,168,76,.09);padding:32px 26px;position:relative;transition:background .4s;cursor:pointer;scroll-snap-align:start;}
+.bkc:hover{background:rgba(201,168,76,.035);}
+.bkn{font-family:'Cinzel Decorative',serif;font-size:38px;color:var(--gold-d);opacity:.2;line-height:1;margin-bottom:10px;transition:opacity .4s;}
+.bkc:hover .bkn{opacity:.5;}
+.bktt{font-family:'Cinzel',serif;font-size:12px;color:var(--gold-l);margin-bottom:11px;letter-spacing:.07em;}
+.bkds{font-size:12px;line-height:1.82;opacity:.55;}
+.bkmd{position:absolute;bottom:16px;right:16px;font-family:'Cinzel',serif;font-size:7px;letter-spacing:.3em;color:var(--gold);opacity:.25;}
+/* vase image strip at top of card */
+.bkv{width:100%;height:70px;object-fit:cover;object-position:center 40%;filter:grayscale(1) brightness(.3) sepia(.3);margin-bottom:14px;display:block;}
+
+/* CHARACTERS */
+#characters{background:linear-gradient(180deg,rgba(6,5,8,0) 0%,rgba(6,5,8,.98) 9%,rgba(6,5,8,.98) 91%,rgba(6,5,8,0) 100%);}
+.chgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:3px;margin-top:48px;max-width:1200px;}
+.chcard{position:relative;height:440px;overflow:hidden;cursor:pointer;background:#05040A;}
+.chcard canvas{position:absolute;inset:0;width:100%;height:100%;}
+.chbot{position:absolute;bottom:0;left:0;right:0;padding:24px;background:linear-gradient(to top,rgba(6,5,8,.98) 0%,rgba(6,5,8,.62) 50%,transparent 100%);transform:translateY(40px);transition:transform .45s;}
+.chcard:hover .chbot{transform:translateY(0);}
+.chrole{font-family:'Cinzel',serif;font-size:8px;letter-spacing:.5em;color:var(--gold);opacity:.48;margin-bottom:5px;}
+.chname{font-family:'Cinzel Decorative',serif;font-size:21px;color:var(--gold-l);margin-bottom:8px;}
+.chdesc{font-size:12px;line-height:1.77;opacity:.63;display:none;}
+.chcard:hover .chdesc{display:block;}
+.chtag{position:absolute;top:14px;left:14px;font-family:'Cinzel',serif;font-size:7px;letter-spacing:.4em;color:var(--gold);opacity:0;transition:opacity .3s;border:1px solid rgba(201,168,76,.26);padding:3px 8px;}
+.chcard:hover .chtag{opacity:.62;}
+
+/* GODS */
+#gods{padding:108px 7vw;}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:3px;margin-top:46px;max-width:1120px;}
+.vd{height:265px;background:#06050A;display:flex;align-items:flex-end;padding:20px;position:relative;overflow:hidden;cursor:pointer;transition:transform .3s;border:1px solid rgba(201,168,76,.07);}
+.vd:hover{transform:translateY(-4px);border-color:rgba(201,168,76,.26);}
+.vd canvas{position:absolute;inset:0;width:100%;height:100%;}
+.vdov{position:absolute;inset:0;background:linear-gradient(to top,rgba(6,5,8,.97) 0%,rgba(6,5,8,.28) 60%,transparent 100%);z-index:1;}
+.vdrev{position:absolute;inset:0;padding:18px;background:rgba(6,5,8,.95);opacity:0;transition:opacity .4s;font-size:11px;line-height:1.82;display:flex;align-items:center;justify-content:center;text-align:center;z-index:3;color:var(--marble);border-top:1px solid rgba(201,168,76,.16);}
+.vd:hover .vdrev{opacity:1;}
+.vdi{position:relative;z-index:2;}
+.vdtag{font-family:'Cinzel',serif;font-size:7px;letter-spacing:.45em;color:var(--gold);opacity:.38;margin-bottom:4px;}
+.vdname{font-family:'Cinzel Decorative',serif;font-size:17px;color:var(--gold-l);}
+
+/* THEMES */
+#themes{background:linear-gradient(180deg,rgba(6,5,8,0) 0%,rgba(5,3,16,.97) 11%,rgba(5,3,16,.97) 89%,rgba(6,5,8,0) 100%);}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(295px,1fr));gap:22px;margin-top:46px;max-width:1120px;}
+.thc{padding:36px 30px;border-left:2px solid rgba(201,168,76,.15);background:rgba(7,5,19,.5);transition:border-color .3s,background .3s,transform .3s;}
+.thc:hover{border-color:var(--gold);background:rgba(11,8,27,.6);transform:translateX(4px);}
+.thico{font-size:24px;margin-bottom:14px;}
+.thtt{font-family:'Cinzel',serif;font-size:14px;color:var(--gold-l);margin-bottom:11px;letter-spacing:.04em;}
+.thbd{font-size:13px;line-height:1.85;opacity:.68;}
+
+/* NOLAN */
+#nolan{padding:108px 7vw;background:linear-gradient(180deg,rgba(6,5,8,0) 0%,rgba(3,4,13,.97) 9%,rgba(3,4,13,.97) 91%,rgba(6,5,8,0) 100%);}
+.nolan-lay{display:grid;grid-template-columns:1fr 1.55fr;gap:72px;align-items:start;max-width:1120px;margin-bottom:60px;}
+@media(max-width:800px){.nolan-lay{grid-template-columns:1fr;gap:32px;}}
+.nolan-cap{font-family:'Cinzel',serif;font-size:8px;letter-spacing:.38em;color:var(--gold);opacity:.28;margin-top:8px;text-align:center;}
+.film-rail-pad{padding:4px 7vw 10px;}
+.ff{flex:0 0 155px;height:232px;position:relative;overflow:hidden;cursor:pointer;border-right:1px solid rgba(201,168,76,.1);scroll-snap-align:start;flex-shrink:0;}
+.ff img{width:100%;height:100%;object-fit:cover;filter:grayscale(.4) brightness(.75);transition:filter .4s,transform .4s;}
+.ff:hover img{filter:grayscale(0) brightness(1);transform:scale(1.04);}
+.ff-label{position:absolute;bottom:0;left:0;right:0;padding:10px 12px;background:linear-gradient(to top,rgba(3,4,13,.98),transparent);}
+.ff-yr{font-family:'Cinzel',serif;font-size:8px;color:var(--gold);opacity:.4;letter-spacing:.3em;margin-bottom:2px;}
+.ff-tt{font-family:'Cinzel',serif;font-size:11px;color:var(--gold-l);}
+.ff-upcoming{background:rgba(201,168,76,.06);border:1px solid rgba(201,168,76,.22);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;}
+.ff-upcoming .ff-label{position:relative;background:none;padding:0;}
+.nfacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px;margin-top:46px;max-width:1120px;}
+.nf{padding:24px;border:1px solid rgba(201,168,76,.09);background:rgba(5,7,19,.6);transition:background .3s,border-color .3s,transform .3s;}
+.nf:hover{background:rgba(9,12,27,.72);border-color:rgba(201,168,76,.26);transform:translateY(-2px);}
+.nfico{font-size:18px;margin-bottom:11px;}
+.nftt{font-family:'Cinzel',serif;font-size:11px;color:var(--gold);margin-bottom:7px;letter-spacing:.08em;}
+.nfbd{font-size:12px;line-height:1.78;opacity:.66;}
+
+/* MOVIE */
+#movie{padding:108px 7vw;background:linear-gradient(180deg,rgba(6,5,8,0) 0%,rgba(4,5,21,.97) 11%,rgba(4,5,21,.97) 89%,rgba(6,5,8,0) 100%);}
+.cbadge{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(201,168,76,.3);padding:4px 12px;font-family:'Cinzel',serif;font-size:8px;letter-spacing:.45em;color:var(--gold);margin-bottom:8px;}
+.cbadge::before{content:'';width:5px;height:5px;border-radius:50%;background:#4CAF50;box-shadow:0 0 7px #4CAF50;}
+.specs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:1px;background:rgba(201,168,76,.07);margin-top:38px;max-width:920px;}
+.spec{background:rgba(6,5,8,.96);padding:24px;}
+.spl{font-family:'Cinzel',serif;font-size:8px;letter-spacing:.45em;color:var(--gold);opacity:.36;margin-bottom:5px;}
+.spv{font-family:'Cinzel',serif;font-size:15px;color:var(--gold-l);}
+
+/* ENDING */
+#ending{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:80px;position:relative;overflow:hidden;}
+.ebg{position:absolute;inset:0;background:url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1800&q=80') center/cover;filter:brightness(.09) saturate(.4) sepia(.5);}
+.eov{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 52%,rgba(201,168,76,.055) 0%,transparent 52%),linear-gradient(to top,rgba(6,5,8,.9) 0%,rgba(6,5,8,.28) 50%,rgba(6,5,8,.7) 100%);}
+.ecnt{position:relative;z-index:5;}
+.eq{font-family:'Cinzel',serif;font-size:clamp(15px,2.5vw,30px);color:var(--gold-l);line-height:1.72;max-width:740px;opacity:0;}
+.es{font-family:'EB Garamond',serif;font-style:italic;font-size:15px;color:var(--marble);opacity:0;margin-top:26px;letter-spacing:.2em;}
+#owl{position:fixed;font-size:26px;z-index:500;pointer-events:none;opacity:0;transition:opacity 1.2s;}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="cur-dot"></div>
+<div id="cur"><svg viewBox="0 0 26 26" fill="none"><circle cx="13" cy="13" r="11" stroke="#C9A84C" stroke-width="0.5" opacity="0.32"/><line x1="13" y1="2" x2="13" y2="6" stroke="#C9A84C" stroke-width="1"/><line x1="13" y1="20" x2="13" y2="24" stroke="#C9A84C" stroke-width="1"/><line x1="2" y1="13" x2="6" y2="13" stroke="#C9A84C" stroke-width="1"/><line x1="20" y1="13" x2="26" y2="13" stroke="#C9A84C" stroke-width="1"/><line x1="5" y1="5" x2="8" y2="8" stroke="#C9A84C" stroke-width="0.6" opacity="0.45"/><line x1="18" y1="18" x2="21" y2="21" stroke="#C9A84C" stroke-width="0.6" opacity="0.45"/><line x1="21" y1="5" x2="18" y2="8" stroke="#C9A84C" stroke-width="0.6" opacity="0.45"/><line x1="8" y1="18" x2="5" y2="21" stroke="#C9A84C" stroke-width="0.6" opacity="0.45"/></svg></div>
+<div id="cur-ring"></div>
+<canvas id="bg-canvas"></canvas><canvas id="pt-canvas"></canvas><canvas id="lt-canvas"></canvas>
+<div id="owl">&#x1F989;</div>
+
+<div id="intro">
+  <div id="iq">&ldquo;Tell me, O Muse, of that ingenious hero who travelled far and wide after he had sacked the famous town of Troy.&rdquo;<br><br>&mdash;&nbsp;Homer, The Odyssey</div>
+  <div id="ifog"></div><div id="ifl"></div>
+</div>
+
+<nav id="nav">
+  <div class="nav-logo">ODYSSEY</div>
+  <ul class="nav-links">
+    <li><a href="#homer">Homer</a></li><li><a href="#greece">Ancient Greece</a></li>
+    <li><a href="#troy">Troy</a></li><li><a href="#books">The Journey</a></li>
+    <li><a href="#characters">Characters</a></li><li><a href="#gods">Gods &amp; Monsters</a></li>
+    <li><a href="#nolan">Nolan</a></li><li><a href="#movie">The Film</a></li>
+  </ul>
+</nav>
+
+<div id="sw">
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hbg"></div><div class="hov"></div>
+  <div class="hcnt" id="hcnt">
+    <div class="h-badge" id="hbadge">NOW IN PRODUCTION &nbsp;&middot;&nbsp; UNIVERSAL PICTURES</div>
+    <div class="h-eye">A Christopher Nolan Film &nbsp;&middot;&nbsp; July 17, 2026</div>
+    <h1 class="h-title" id="ht">ODYSSEY</h1>
+    <div class="h-sub" id="hs">MMXXVI &nbsp;&middot;&nbsp; BASED ON HOMER&rsquo;S EPIC POEM</div>
+    <div class="h-dir" id="hd">Everything you need to know before the journey begins</div>
+  </div>
+  <div class="scue"><span>SCROLL</span><div class="sln"></div></div>
+</section>
+
+<!-- HOMER -->
+<section class="sec" id="homer">
+  <div class="ft"></div>
+  <div class="homer-lay">
+    <div class="homer-iw r">
+      <canvas id="cv-homer" style="width:100%;max-width:300px;height:400px;display:block;"></canvas>
+      <div class="homer-glow"></div>
+      <div class="img-cap">HOMER &nbsp;&middot;&nbsp; MARBLE BUST &nbsp;&middot;&nbsp; BRITISH MUSEUM &nbsp;&middot;&nbsp; 2ND CENTURY AD</div>
+    </div>
+    <div>
+      <span class="slabel r2">The Poet</span>
+      <h2 class="stitle r2">Homer</h2>
+      <div class="sbody r2"><p>He is perhaps history&rsquo;s greatest mystery &mdash; a poet whose works shaped all of Western literature, yet whose very existence remains debated by scholars. The ancient Greeks called him simply <em>the Poet</em>. He needed no other name.</p><br><p>Homer is credited with two foundational epics &mdash; the <em>Iliad</em> and the <em>Odyssey</em> &mdash; works memorized and performed orally for centuries before ever being written down.</p></div>
+      <div class="qb r3"><p class="qt">&ldquo;Even his blindness made him more Homer &mdash; for what he could not see with his eyes, he saw with the ancient fire of the mind.&rdquo;</p><p class="qa">&mdash; Ancient Tradition</p></div>
+    </div>
+  </div>
+  <div class="cards r3" style="margin-top:64px;">
+    <div class="card"><div class="cnum">FACT 01</div><h3>He May Never Have Existed</h3><p>Many scholars believe &ldquo;Homer&rdquo; was not a single person but a tradition of oral poets. The Homeric Question remains one of antiquity&rsquo;s greatest unresolved debates.</p></div>
+    <div class="card"><div class="cnum">FACT 02</div><h3>Seven Cities Claimed Him</h3><p>Seven ancient cities &mdash; Smyrna, Chios, Colophon, Ithaca, Pylos, Argos, and Athens &mdash; all claimed Homer as their own. He belonged, in their view, to all of Greece.</p></div>
+    <div class="card"><div class="cnum">FACT 03</div><h3>Centuries of Oral Tradition</h3><p>Composed around 800&ndash;700 BC, the poems were passed down orally by bards called rhapsodes long before being written &mdash; perhaps in Athens under Peisistratos around 550 BC.</p></div>
+    <div class="card"><div class="cnum">FACT 04</div><h3>Tradition Calls Him Blind</h3><p>Ancient tradition holds Homer was blind. The blind prophet Tiresias in the Odyssey, who knows all, may be the poet&rsquo;s self-portrait: blind to the physical world, all-seeing within it.</p></div>
+    <div class="card"><div class="cnum">FACT 05</div><h3>The Iliad Came First</h3><p>The Iliad chronicles the Trojan War. The Odyssey follows Odysseus home. Together they are the twin pillars of all Western literature for three thousand years.</p></div>
+    <div class="card"><div class="cnum">FACT 06</div><h3>His Influence Has No Ceiling</h3><p>Virgil, Dante, Joyce, Tennyson &mdash; and now Nolan. All trace their DNA directly back to Homer&rsquo;s two epic poems, composed before the invention of the Greek alphabet.</p></div>
+  </div>
+  <div class="fb"></div>
+</section>
+
+<!-- ANCIENT GREECE -->
+<section class="sec" id="greece">
+  <div class="ft"></div>
+  <span class="slabel r">The World</span>
+  <h2 class="stitle r">Ancient Greece</h2>
+  <div class="sbody r2">The world of the Odyssey was one of city-states, gods who walked among men, and a sea that held both fortune and destruction. To understand Odysseus, you must first understand the world that forged him.</div>
+  <div class="greece-imgs r3">
+    <div class="gi">
+      <img src="https://images.unsplash.com/photo-1555993539-1732b0258235?w=900&q=85" alt="Parthenon Athens" loading="lazy">
+      <div class="gi-ov"></div><div class="gi-lbl">ATHENS &nbsp;&middot;&nbsp; THE ACROPOLIS</div>
+    </div>
+    <div class="gi-sub">
+      <div class="gi" style="position:relative;">
+        <img src="https://images.unsplash.com/photo-1603565816030-6b389eeb23cb?w=600&q=85" alt="Temple ruins" loading="lazy">
+        <div class="gi-ov"></div><div class="gi-lbl">TEMPLE OF POSEIDON</div>
+      </div>
+      <div class="gi" style="position:relative;">
+        <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600&q=85" alt="Mediterranean sea" loading="lazy">
+        <div class="gi-ov"></div><div class="gi-lbl">THE AEGEAN &nbsp;&middot;&nbsp; WINE-DARK SEA</div>
+      </div>
+    </div>
+  </div>
+  <div class="cards r3" style="margin-top:38px;">
+    <div class="card"><div class="cnum">WORLD 01</div><h3>Ithaca &mdash; Kingdom at the Edge</h3><p>Odysseus rules Ithaca, a rocky island in the Ionian Sea. Small, rugged, and loyal to its king. To Odysseus, it is worth twenty years of suffering to return to.</p></div>
+    <div class="card"><div class="cnum">WORLD 02</div><h3>Xenia &mdash; Sacred Hospitality</h3><p>The Greeks held guest-friendship sacred. To violate xenia was an offense against Zeus himself. The Odyssey tests this sacred law at every island Odysseus crosses.</p></div>
+    <div class="card"><div class="cnum">WORLD 03</div><h3>The Twelve Olympians</h3><p>Twelve gods ruled from Mount Olympus, playing with human fates like pieces on a board. Odysseus&rsquo;s entire journey is shaped by divine favor and divine wrath in near-equal measure.</p></div>
+    <div class="card"><div class="cnum">WORLD 04</div><h3>Kleos &mdash; Eternal Glory</h3><p>For ancient Greeks, kleos &mdash; undying fame &mdash; was the highest human achievement. Achilles chose a short glorious life. Odysseus chose survival and home. Both choices were heroic.</p></div>
+  </div>
+  <div class="fb"></div>
+</section>
+
+<!-- TROY -->
+<section class="sec" id="troy">
+  <div class="ft"></div>
+  <div class="troy-lay">
+    <div>
+      <span class="slabel r">Before the Odyssey</span>
+      <h2 class="stitle r" style="color:#CC7A55;">The Trojan War</h2>
+      <div class="sbody r2">Before Odysseus could long for home, he had to survive the war that defined his age. Ten years of siege. Ten years of blood and fire. The war that ended Troy &mdash; and began his true ordeal.</div>
+      <div class="timeline r3" style="margin-top:42px;">
+        <div class="tli"><div class="tldot"></div><div class="tlyr">THE CAUSE</div><div class="tlev">The Judgment of Paris</div><div class="tldc">Paris, prince of Troy, awards Aphrodite the golden apple. She promises him the most beautiful mortal woman &mdash; Helen, already queen of Sparta, wife of Menelaus.</div></div>
+        <div class="tli"><div class="tldot" style="background:#CC7A55;box-shadow:0 0 12px rgba(204,122,85,.5);"></div><div class="tlyr">THE ABDUCTION</div><div class="tlev">Helen Taken to Troy</div><div class="tldc">Paris violates xenia and sails away with Helen. Menelaus summons every king in Greece. A thousand ships are launched. &ldquo;The face that launched a thousand ships.&rdquo;</div></div>
+        <div class="tli"><div class="tldot" style="background:#CC7A55;box-shadow:0 0 12px rgba(204,122,85,.5);"></div><div class="tlyr">YEARS 1&ndash;9</div><div class="tlev">The Siege of Troy</div><div class="tldc">Achilles, Ajax, Agamemnon, Odysseus &mdash; Greece&rsquo;s finest lay siege to Troy&rsquo;s legendary walls for nine brutal years. Neither side breaks the other. Troy holds. The Greeks despair.</div></div>
+        <div class="tli"><div class="tldot"></div><div class="tlyr">THE STRATAGEM</div><div class="tlev">The Trojan Horse</div><div class="tldc">Odysseus devises the stratagem that ends the war: a colossal wooden horse, hollow, concealing Greece&rsquo;s finest warriors. The Trojans drag it within their walls. That night, Troy falls from within.</div></div>
+        <div class="tli"><div class="tldot" style="background:#7A1515;box-shadow:0 0 12px rgba(122,21,21,.6);"></div><div class="tlyr">YEAR 10 &middot; NIGHT</div><div class="tlev">The Fall of Troy</div><div class="tldc">Fire consumes the greatest city of the ancient world in a single night. Odysseus, who won the war with wit, must now begin the hardest journey of his life: home.</div></div>
+      </div>
+    </div>
+    <div class="r" style="padding-top:14px;">
+      <canvas id="cv-horse" style="width:100%;height:340px;display:block;border:1px solid rgba(140,50,20,.17);"></canvas>
+      <div class="img-cap" style="margin-top:8px;">THE TROJAN HORSE &nbsp;&middot;&nbsp; TROY BURNS BEHIND</div>
+      <div style="margin-top:22px;border:1px solid rgba(140,48,18,.17);padding:24px;background:rgba(18,3,3,.4);">
+        <div class="cnum" style="color:#CC7A55;">ARCHAEOLOGICAL FACT</div>
+        <h3 style="font-family:'Cinzel',serif;font-size:13px;color:#E88A65;margin-bottom:8px;letter-spacing:.04em;">Troy Was Real</h3>
+        <p style="font-size:12px;line-height:1.82;opacity:.65;">Schliemann&rsquo;s 1871 excavations at Hisarlik, Turkey revealed nine stacked cities. Troy VIIa, dated to ~1180 BC, shows evidence of violent destruction &mdash; aligning with the traditional date of Homer&rsquo;s Trojan War.</p>
+      </div>
+    </div>
+  </div>
+  <div class="fb"></div>
+</section>
+
+<!-- BOOKS / JOURNEY -->
+<section id="books">
+  <div class="bkhd">
+    <span class="slabel r" style="display:block;">24 Books &nbsp;&middot;&nbsp; c.&nbsp;800 BC &nbsp;&middot;&nbsp; The Epic Poem</span>
+    <h2 class="stitle r" style="text-align:center;">The Journey of Odysseus</h2>
+    <div class="sbody r2" style="margin:0 auto;text-align:center;">Ten years after the fall of Troy. Every monster, every island, every temptation &mdash; a trial of identity, loyalty, and soul.</div>
+  </div>
+  <div class="rail-hint r">SCROLL TO EXPLORE &nbsp;&rarr;</div>
+  <div class="rail-wrap r">
+    <div class="rfade-l"></div>
+    <div class="h-rail" id="bkrail">
+      <div class="bkc"><div class="bkn">I&ndash;IV</div><div class="bktt">The Telemachy</div><div class="bkds">We open not with Odysseus but with his son. Telemachus, twenty years old, watches suitors devour his inheritance. Athena appears in disguise and sets him on his own journey &mdash; to find news of his ghost father.</div><div class="bkmd">IDENTITY</div></div>
+      <div class="bkc"><div class="bkn">V</div><div class="bktt">Calypso&rsquo;s Island</div><div class="bkds">Odysseus weeps on Calypso&rsquo;s shore each dawn, longing for Ithaca. She offers immortality, eternal youth, and her love. He refuses everything. He builds a raft alone with his own hands and sails into the unknown.</div><div class="bkmd">LONGING &middot; CHOICE</div></div>
+      <div class="bkc"><div class="bkn">IX</div><div class="bktt">The Cyclops</div><div class="bkds">Trapped in Polyphemus&rsquo;s cave, Odysseus blinds the giant with a burning stake and escapes beneath the bellies of sheep. Then pride undoes him &mdash; he shouts his real name across the water. Poseidon hears it. Twenty years of wrath begin.</div><div class="bkmd">CUNNING &middot; HUBRIS</div></div>
+      <div class="bkc"><div class="bkn">X</div><div class="bktt">Circe the Enchantress</div><div class="bkds">The witch Circe transforms his crew into swine. Odysseus overcomes her magic. She holds him a full year before revealing: he must first visit the dead before he may go home.</div><div class="bkmd">ENCHANTMENT</div></div>
+      <div class="bkc"><div class="bkn">XI</div><div class="bktt">The Land of the Dead</div><div class="bkds">Odysseus descends to Hades to consult the blind prophet Tiresias. He sees his dead mother who died of grief waiting for him. He alone among the living has stood at the gates of death and returned.</div><div class="bkmd">MORTALITY</div></div>
+      <div class="bkc"><div class="bkn">XII</div><div class="bktt">Sirens, Scylla &amp; Charybdis</div><div class="bkds">The crew plugs their ears with wax. Odysseus lashes himself to the mast to hear the Sirens&rsquo; fatal song. Then: six-headed Scylla or the ocean-swallowing Charybdis? He chooses Scylla and loses six men to her jaws.</div><div class="bkmd">SACRIFICE</div></div>
+      <div class="bkc"><div class="bkn">XIII</div><div class="bktt">Return to Ithaca</div><div class="bkds">After twenty years, Odysseus sets foot on Ithaca &mdash; disguised as a beggar by Athena. He must reclaim his kingdom without revealing himself. He who won the greatest war must now exercise a harder courage: patience.</div><div class="bkmd">HOMECOMING</div></div>
+      <div class="bkc"><div class="bkn">XVII</div><div class="bktt">The Beggar in His Hall</div><div class="bkds">Odysseus walks through his own palace, humiliated by suitors eating his food. He watches. He waits. Only his ancient dog Argos recognizes his master &mdash; and dies the moment he sees him return, having waited faithfully for twenty years.</div><div class="bkmd">PATIENCE</div></div>
+      <div class="bkc"><div class="bkn">XXI</div><div class="bktt">The Great Bow</div><div class="bkds">Penelope sets the contest: string Odysseus&rsquo;s great bow and shoot through twelve axe-heads in line. Every suitor fails. The old beggar strings it effortlessly, fires through all twelve. The reckoning begins.</div><div class="bkmd">VENGEANCE</div></div>
+      <div class="bkc"><div class="bkn">XXIII</div><div class="bktt">Recognition</div><div class="bkds">Penelope tests him: she asks to move their marriage bed, carved from a living olive tree rooted in the earth. It cannot be moved &mdash; and he knows this. She weeps. After twenty years of war and wandering, they are finally home.</div><div class="bkmd">RECOGNITION &middot; PEACE</div></div>
+    </div>
+    <div class="rfade-r"></div>
+  </div>
+</section>
+
+<!-- CHARACTERS -->
+<section class="sec" id="characters">
+  <div class="ft"></div>
+  <span class="slabel r">The Players</span>
+  <h2 class="stitle r">Characters of the Epic</h2>
+  <div class="chgrid r2">
+    <div class="chcard"><canvas id="cv-odysseus"></canvas><div class="chtag">HERO</div><div class="chbot"><div class="chrole">KING OF ITHACA</div><div class="chname">Odysseus</div><div class="chdesc">The cleverest of all heroes. His weapon is not a sword but his mind. He survived ten years of war and ten more of wandering through intelligence, cunning, and an unbreakable will to return home. The Romans called him Ulysses.</div></div></div>
+    <div class="chcard"><canvas id="cv-athena"></canvas><div class="chtag">GODDESS</div><div class="chbot"><div class="chrole">GODDESS OF WISDOM</div><div class="chname">Athena</div><div class="chdesc">Daughter of Zeus, patron of heroes. She champions Odysseus throughout &mdash; pleading to the gods, guiding his son, appearing in disguise. Her divine intelligence mirrors Odysseus&rsquo;s mortal wit perfectly.</div></div></div>
+    <div class="chcard"><canvas id="cv-poseidon"></canvas><div class="chtag">GOD</div><div class="chbot"><div class="chrole">GOD OF THE SEA &middot; ANTAGONIST</div><div class="chname">Poseidon</div><div class="chdesc">Odysseus blinded his son Polyphemus. Poseidon in divine wrath became the hero&rsquo;s relentless enemy &mdash; capsizing ships, raising storms, destroying every chance of homecoming. The sea itself became hostile to the man who must cross it.</div></div></div>
+    <div class="chcard"><canvas id="cv-circe"></canvas><div class="chtag">SORCERESS</div><div class="chbot"><div class="chrole">DAUGHTER OF HELIOS</div><div class="chname">Circe</div><div class="chdesc">She transforms men into beasts &mdash; they look like swine but retain human minds. With Odysseus she meets her match. She becomes guide, lover, and teacher, pointing him toward the Underworld before he may sail home.</div></div></div>
+    <div class="chcard"><canvas id="cv-penelope"></canvas><div class="chtag">QUEEN</div><div class="chbot"><div class="chrole">QUEEN OF ITHACA</div><div class="chname">Penelope</div><div class="chdesc">She waited twenty years for a husband who might never return, outwitting over a hundred suitors with the ruse of Laertes&rsquo; shroud &mdash; weaving by day, unraveling by night. Her loyalty and cunning are equal to Odysseus&rsquo;s own.</div></div></div>
+    <div class="chcard"><canvas id="cv-telemachus"></canvas><div class="chtag">PRINCE</div><div class="chbot"><div class="chrole">SON OF ODYSSEUS</div><div class="chname">Telemachus</div><div class="chdesc">The son who never knew his father. He grew up watching suitors consume his inheritance, powerless. The Odyssey is also his story &mdash; a boy becoming a man in the shadow of a legendary ghost he has never met.</div></div></div>
+  </div>
+  <div class="fb"></div>
+</section>
+
+<!-- GODS & MONSTERS -->
+<section id="gods">
+  <div class="ft"></div>
+  <span class="slabel r">The Vault of Wonders</span>
+  <h2 class="stitle r">Gods &amp; Monsters</h2>
+  <div class="sbody r2">Each door conceals a legend. Hover to unlock forbidden knowledge.</div>
+  <div class="vgrid r3">
+    <div class="vd"><canvas id="vd-poly"></canvas><div class="vdov"></div><div class="vdrev">Polyphemus, the Cyclops, son of Poseidon. One enormous eye. He trapped Odysseus&rsquo;s crew, devouring two men per meal. Blinded with a burning stake. He called his father&rsquo;s wrath &mdash; and Poseidon answered for twenty years.</div><div class="vdi"><div class="vdtag">MONSTER</div><div class="vdname">Polyphemus</div></div></div>
+    <div class="vd"><canvas id="vd-charybdis"></canvas><div class="vdov"></div><div class="vdrev">Charybdis &mdash; the great whirlpool monster who swallows the ocean three times a day. When Scylla is on one side, Charybdis is on the other. Odysseus chose Scylla &mdash; and lost six men to her six heads.</div><div class="vdi"><div class="vdtag">SEA MONSTER</div><div class="vdname">Charybdis</div></div></div>
+    <div class="vd"><canvas id="vd-scylla"></canvas><div class="vdov"></div><div class="vdrev">Scylla &mdash; six heads, twelve feet, a cave above the straits. Each head snaps a sailor. She is ringed at the waist by snarling dogs. There is no fighting Scylla. The only strategy is to sacrifice and sail on without looking back.</div><div class="vdi"><div class="vdtag">MONSTER</div><div class="vdname">Scylla</div></div></div>
+    <div class="vd"><canvas id="vd-sirens"></canvas><div class="vdov"></div><div class="vdrev">The Sirens &mdash; supernaturally beautiful, instantly fatal. Every sailor who hears their song steers toward the rocks and dies. Odysseus alone heard their song and survived &mdash; lashed to the mast, begging his crew to free him. They rowed on.</div><div class="vdi"><div class="vdtag">CREATURES</div><div class="vdname">The Sirens</div></div></div>
+    <div class="vd"><canvas id="vd-lotus"></canvas><div class="vdov"></div><div class="vdrev">The Lotus-Eaters exist in blissful amnesia. Odysseus&rsquo;s crew who ate the lotus immediately forgot Ithaca, forgot home, forgot themselves. He dragged them back by force as they wept. Forgetting, he understood, was the deepest death.</div><div class="vdi"><div class="vdtag">PEOPLE</div><div class="vdname">Lotus-Eaters</div></div></div>
+    <div class="vd"><canvas id="vd-calypso"></canvas><div class="vdov"></div><div class="vdrev">Calypso &mdash; the nymph daughter of Atlas &mdash; kept Odysseus for seven years. She loved him genuinely and offered immortality. He refused, choosing mortality and Penelope over eternal paradise beside a goddess. Longing proved stronger than paradise.</div><div class="vdi"><div class="vdtag">NYMPH</div><div class="vdname">Calypso</div></div></div>
+    <div class="vd"><canvas id="vd-underworld"></canvas><div class="vdov"></div><div class="vdrev">The Underworld &mdash; Hades &mdash; where all souls go after death. Odysseus speaks with the prophet Tiresias, his dead mother, and fallen heroes. He alone among the living has crossed into the realm of the dead and returned. This changes him forever.</div><div class="vdi"><div class="vdtag">REALM</div><div class="vdname">The Underworld</div></div></div>
+    <div class="vd"><canvas id="vd-poseidon"></canvas><div class="vdov"></div><div class="vdrev">Poseidon &mdash; Earthshaker, God of the Sea &mdash; whose hatred of Odysseus drives the entire epic. Every storm, every shipwreck, every delay is his hand at work. The ocean is his domain and Odysseus must cross it. This is the fundamental conflict of the Odyssey.</div><div class="vdi"><div class="vdtag">GOD</div><div class="vdname">Poseidon</div></div></div>
+  </div>
+  <div class="fb"></div>
+</section>
+
+<!-- THEMES -->
+<section class="sec" id="themes">
+  <div class="ft"></div>
+  <span class="slabel r">What It Means</span>
+  <h2 class="stitle r">The Great Themes</h2>
+  <div class="tgrid r2">
+    <div class="thc"><div class="thico">&#x1F3E0;</div><div class="thtt">Nostos &mdash; The Longing for Home</div><div class="thbd">The entire Odyssey is built on nostos &mdash; homecoming. Odysseus rejects immortality, goddesses, and paradise for a mortal wife on a rocky island. The poem asks: what is the true nature of belonging?</div></div>
+    <div class="thc"><div class="thico">&#x1F3AD;</div><div class="thtt">Identity &amp; Disguise</div><div class="thbd">Odysseus survives by becoming nobody. &ldquo;Nobody,&rdquo; he tells the Cyclops. He enters his own palace as a beggar. The epic asks: who are we stripped of title and reputation? What of ourselves remains?</div></div>
+    <div class="thc"><div class="thico">&#x2696;&#xFE0F;</div><div class="thtt">Hubris &mdash; Pride as Destruction</div><div class="thbd">After blinding Polyphemus, Odysseus could have escaped in silence. Pride made him shout his real name. That single moment of ego cost him ten more years. Pride is the first and most human enemy of the hero.</div></div>
+    <div class="thc"><div class="thico">&#x1F91D;</div><div class="thtt">Loyalty as Sacred Bond</div><div class="thbd">Penelope&rsquo;s faithfulness, Telemachus&rsquo;s devotion, old Argos dying upon his master&rsquo;s return &mdash; the Odyssey is a monument to loyalty as the very foundation of civilization itself.</div></div>
+    <div class="thc"><div class="thico">&#x1F30A;</div><div class="thtt">Temptation &amp; Resistance</div><div class="thbd">Every island offers an easier life: Lotus-Eaters offer forgetting, Calypso immortality, Circe pleasure. The journey home is one long continuous act of willful refusal. To come home, you must refuse everything else.</div></div>
+    <div class="thc"><div class="thico">&#x1F451;</div><div class="thtt">Leadership in Crisis</div><div class="thbd">Odysseus loses every one of his men. The poem asks hard questions: was he a great leader or simply a great survivor? His cunning saved himself repeatedly, yet his crew perished. Leadership&rsquo;s burden is survival alongside responsibility.</div></div>
+  </div>
+  <div class="fb"></div>
+</section>
+
+<!-- NOLAN -->
+<section id="nolan">
+  <div class="ft"></div>
+  <div class="nolan-lay">
+    <div class="r">
+      <canvas id="cv-nolan" style="width:100%;height:390px;display:block;"></canvas>
+      <div class="nolan-cap">SIR CHRISTOPHER NOLAN CBE &nbsp;&middot;&nbsp; DIRECTOR</div>
+    </div>
+    <div>
+      <span class="slabel r2">The Director</span>
+      <h2 class="stitle r2" style="color:var(--marble);">Christopher Nolan</h2>
+      <div class="sbody r2" style="opacity:.72;">Born in London, 1970. British-American filmmaker, screenwriter, and producer. From low-budget thrillers shot on weekends to IMAX spectacles that reshape cinema. Now &mdash; mythology. Nolan arrives at the greatest story the Western world has ever told.</div>
+      <div class="qb r3"><p class="qt">&ldquo;The Odyssey is the story of a man trying to find his way home. But what if home has changed? What if he has changed? What does it mean to return to something that no longer exists as you remembered it?&rdquo;</p><p class="qa">&mdash; Christopher Nolan on Odyssey</p></div>
+    </div>
+  </div>
+
+  <div style="padding:0 7vw;"><span class="slabel r" style="display:block;margin-bottom:10px;">Complete Filmography &nbsp;&middot;&nbsp; Scroll to Explore &nbsp;&rarr;</span></div>
+  <div class="rail-wrap r">
+    <div class="rfade-l"></div>
+    <div class="h-rail film-rail-pad" id="filmrail">
+      <div class="ff"><img src="https://image.tmdb.org/t/p/w342/2ClYmyaVDJT7jPnGYG00d5DEONH.jpg" alt="Following" loading="lazy"><div class="ff-label"><div class="ff-yr">1998</div><div class="ff-tt">Following</div></div></div>
+      <div class="ff"><img src="https://image.tmdb.org/t/p/w342/yuNs09hvpHVU1cBTCAk9zxsL2oW.jpg" alt="Memento" loading="lazy"><div class="ff-label"><div class="ff-yr">2000</div><div class="ff-tt">Memento</div></div></div>
+      <div class="ff"><img src="https://image.tmdb.org/t/p/w342/aqhAqttDqzI7lB35MBl1qkNwGXi.jpg" alt="Insomnia" loading="lazy"><div class="ff-label"><div class="ff-yr">2002</div><div class="ff-tt">Insomnia</div></div></div>
+      <div class="ff"><img src="https://image.tmdb.org/t/p/w342/8RW2runSEc34IwKN2D1aPcJd2UL.jpg" alt="Batman Begins" loading="lazy"><div class="ff-label"><div class="ff-yr">2005</div><div class="ff-tt">Batman Begins</div></div></div>
+      <div class="ff"><img src="https://image.tmdb.org/t/p/w342/5MXyQfz8xUP3dIFPTubhTsbNXAh.jpg" alt="The Prestige" loading="lazy"><div class="ff-label"><div class="ff-yr">2006</div><div class="ff-tt">The Prestige</div></div></div>
+      <div class="ff"><img src="https://image.tmdb.org/t/p/w342/qJ2tW6WMUDux911r6m7haRef0WH.jpg" alt="The Dark Knight" loading="lazy"><div class="ff-label"><div class="ff-yr">2008</div><div class="ff-tt">The Dark Knight</div></div></div>
+      <div class="ff"><img src="https://image.tmdb.org/t/p/w342/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg" alt="Inception" loading="lazy"><div class="ff-label"><div class="ff-yr">2010</div><div class="ff-tt">Inception</div></div></div>
+      <div class="ff"><img src="https://image.tmdb.org/t/p/w342/hr0L2aueqlP2BYQ17Q9bHqP2N0.jpg" alt="Dark Knight Rises" loading="lazy"><div class="ff-label"><div class="ff-yr">2012</div><div class="ff-tt">Dark Knight Rises</div></div></div>
+      <div class="ff"><img src="https://image.tmdb.org/t/p/w342/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg" alt="Interstellar" loading="lazy"><div class="ff-label"><div class="ff-yr">2014</div><div class="ff-tt">Interstellar</div></div></div>
+      <div class="ff"><img src="https://image.tmdb.org/t/p/w342/ebSnODDg9lbsMIaWg2uAbjn7TO5.jpg" alt="Dunkirk" loading="lazy"><div class="ff-label"><div class="ff-yr">2017</div><div class="ff-tt">Dunkirk</div></div></div>
+      <div class="ff"><img src="https://image.tmdb.org/t/p/w342/k68nPLbIST6NP96JmTxmZijZcpx.jpg" alt="Tenet" loading="lazy"><div class="ff-label"><div class="ff-yr">2020</div><div class="ff-tt">Tenet</div></div></div>
+      <div class="ff"><img src="https://image.tmdb.org/t/p/w342/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg" alt="Oppenheimer" loading="lazy"><div class="ff-label"><div class="ff-yr">2023</div><div class="ff-tt">Oppenheimer</div></div></div>
+      <div class="ff ff-upcoming"><div style="font-size:22px;opacity:.18;">&#x1F30A;</div><div class="ff-label"><div class="ff-yr" style="color:var(--gold);opacity:.7;">2026</div><div class="ff-tt" style="color:var(--gold);">Odyssey</div></div></div>
+    </div>
+    <div class="rfade-r"></div>
+  </div>
+
+  <div class="nfacts r" style="margin-top:44px;">
+    <div class="nf"><div class="nfico">&#x1F39E;&#xFE0F;</div><div class="nftt">Shoots on Photochemical Film</div><div class="nfbd">Nolan refuses to shoot digitally. Every Nolan film uses large-format photochemical film &mdash; including IMAX 70mm. He believes film captures something digital cannot: grain, texture, the physical trace of light itself passing through time.</div></div>
+    <div class="nf"><div class="nfico">&#x23F1;&#xFE0F;</div><div class="nftt">Time Is Always His Subject</div><div class="nfbd">Memento runs backward. Inception layers time. Interstellar bends it with gravity. Dunkirk runs three timelines at different speeds. Tenet reverses entropy entirely. Time has always been Nolan&rsquo;s true obsessive subject.</div></div>
+    <div class="nf"><div class="nfico">&#x1F528;</div><div class="nftt">Practical Before Digital</div><div class="nfbd">He sank a real destroyer for Dunkirk. Built a full-scale nuclear facility for Oppenheimer. Refuses green screens as first resort. &ldquo;The camera should capture reality, not manufacture it.&rdquo; The Odyssey will be no exception.</div></div>
+    <div class="nf"><div class="nfico">&#x1F3B5;</div><div class="nftt">Ludwig G&ouml;ransson Returns</div><div class="nfbd">After Hans Zimmer scored Nolan&rsquo;s films for a decade, G&ouml;ransson won the Oscar for Oppenheimer. He is confirmed for Odyssey &mdash; expect ancient instrumentation &mdash; lyres, auloi &mdash; meeting a contemporary orchestral score.</div></div>
+    <div class="nf"><div class="nfico">&#x1F3C6;</div><div class="nftt">Academy Award Winner</div><div class="nfbd">After decades of critical admiration, Oppenheimer won Nolan his first Oscar for Best Director and Best Picture in 2024. He arrives at Odyssey at the absolute peak of his creative and commercial powers.</div></div>
+    <div class="nf"><div class="nfico">&#x1F30A;</div><div class="nftt">Why the Odyssey?</div><div class="nfbd">Nolan has cited the poem&rsquo;s themes of identity and homecoming as deeply personal. The story of a man who must become nobody to become himself again aligns with his lifelong question: who are we beneath the self we perform?</div></div>
+  </div>
+  <div class="fb"></div>
+</section>
+
+<!-- THE FILM -->
+<section id="movie">
+  <div class="ft"></div>
+  <span class="slabel r">The Adaptation</span>
+  <h2 class="stitle r">Odyssey &mdash; The Film</h2>
+  <div class="sbody r2" style="max-width:720px;">Christopher Nolan&rsquo;s <em>Odyssey</em> is the most anticipated cinematic event of the decade &mdash; the director at the height of his powers meets humanity&rsquo;s oldest surviving story.</div>
+  <div class="specs r3" style="margin-top:38px;">
+    <div class="spec"><div class="spl">DIRECTOR</div><div class="spv">Christopher Nolan</div></div>
+    <div class="spec"><div class="spl">RELEASE DATE</div><div class="spv">July 17, 2026</div></div>
+    <div class="spec"><div class="spl">FORMAT</div><div class="spv">IMAX 70mm Film</div></div>
+    <div class="spec"><div class="spl">COMPOSER</div><div class="spv">Ludwig G&ouml;ransson</div></div>
+    <div class="spec"><div class="spl">DISTRIBUTOR</div><div class="spv">Universal Pictures</div></div>
+    <div class="spec"><div class="spl">SCREENPLAY</div><div class="spv">Christopher Nolan</div></div>
+  </div>
+  <div class="cards r" style="margin-top:38px;">
+    <div class="card"><div class="cbadge">CONFIRMED</div><h3>Matt Damon as Odysseus</h3><p>Matt Damon leads as Odysseus &mdash; a casting that emphasizes intelligence over beauty, survival over glory. He is the hero as everyman: a man who simply refuses to stop.</p></div>
+    <div class="card"><div class="cbadge">CONFIRMED</div><h3>Tom Holland as Telemachus</h3><p>Tom Holland plays Telemachus, the son in search of his ghost father. The generational dynamic between Holland and Damon is expected to be the defining emotional thread of the film.</p></div>
+    <div class="card"><div class="cbadge">CONFIRMED</div><h3>Zendaya as Circe</h3><p>Zendaya brings Circe to life &mdash; goddess-daughter of the sun, transformer of men, reluctant ally to the one hero she cannot conquer or keep.</p></div>
+    <div class="card"><div class="cbadge">CONFIRMED</div><h3>Anne Hathaway as Athena</h3><p>Anne Hathaway takes the role of Athena, goddess of wisdom &mdash; the invisible hand guiding Odysseus through every impossible trial.</p></div>
+    <div class="card"><div class="cbadge">CONFIRMED</div><h3>Lupita Nyong&rsquo;o as Penelope</h3><p>Lupita Nyong&rsquo;o plays Penelope &mdash; queen, strategist, faithful wife. She holds a kingdom together alone for twenty years through wit and patience that rivals her husband&rsquo;s own.</p></div>
+    <div class="card"><div class="cbadge">CONFIRMED</div><h3>Shot Across the Mediterranean</h3><p>Principal photography across Greece, Italy, Morocco, and Norway &mdash; the real world of the myth, shot practically with Nolan&rsquo;s commitment to authentic location filming.</p></div>
+    <div class="card"><div class="cnum">FUN FACT</div><h3>The Oldest Story in Cinema</h3><p>Adaptations of the Odyssey date to 1904 in cinema &mdash; the very beginning of the medium. Nolan&rsquo;s will be the most expensive and ambitious telling ever committed to film.</p></div>
+    <div class="card"><div class="cnum">FUN FACT</div><h3>Non-Linear Structure Expected</h3><p>True to Homer&rsquo;s own technique and Nolan&rsquo;s style, the film is expected to begin in medias res &mdash; in the middle of events &mdash; before revealing the full journey across time.</p></div>
+  </div>
+  <div class="fb"></div>
+</section>
+
+<!-- ENDING -->
+<section id="ending">
+  <div class="ebg"></div><div class="eov"></div>
+  <div class="ecnt">
+    <div class="eq" id="eq">&ldquo;After ten years of war,<br>and ten years of wandering,<br>he finally came home.&rdquo;</div>
+    <div class="es" id="es">ODYSSEY &nbsp;&middot;&nbsp; CHRISTOPHER NOLAN &nbsp;&middot;&nbsp; IN CINEMAS JULY 17, 2026</div>
+  </div>
+</section>
+
+</div><!-- /sw -->
+<script>
+// ═══════════════════ CURSOR ═══════════════════
+let mx=innerWidth/2,my=innerHeight/2,cx=mx,cy=my;
+const curEl=document.getElementById('cur'),dotEl=document.getElementById('cur-dot'),ring=document.getElementById('cur-ring');
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+(function tick(){cx+=(mx-cx)*.18;cy+=(my-cy)*.18;curEl.style.left=mx+'px';curEl.style.top=my+'px';dotEl.style.left=cx+'px';dotEl.style.top=cy+'px';ring.style.left=mx+'px';ring.style.top=my+'px';requestAnimationFrame(tick);})();
+document.querySelectorAll('a,.card,.chcard,.vd,.bkc,.ff,.nf,.thc,.spec,.tli').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{curEl.classList.add('h');ring.style.opacity='.48';ring.style.width='72px';ring.style.height='72px';ring.style.borderColor='rgba(201,168,76,.7)';});
+  el.addEventListener('mouseleave',()=>{curEl.classList.remove('h');ring.style.opacity='0';ring.style.width='52px';ring.style.height='52px';ring.style.borderColor='rgba(201,168,76,.4)';});
+});
+
+// ═══════════════════ PROGRESS ═══════════════════
+const pb=document.getElementById('progress');
+window.addEventListener('scroll',()=>{pb.style.width=(window.scrollY/(document.documentElement.scrollHeight-innerHeight)*100)+'%';},{passive:true});
+
+// ═══════════════════ BG CANVAS ═══════════════════
+const bc=document.getElementById('bg-canvas'),bx=bc.getContext('2d');let bt=0;
+function rbc(){bc.width=innerWidth;bc.height=innerHeight;}rbc();window.addEventListener('resize',rbc,{passive:true});
+function drawBG(){
+  bx.clearRect(0,0,bc.width,bc.height);const W=bc.width,H=bc.height;
+  const sg=bx.createLinearGradient(0,0,0,H*.62);sg.addColorStop(0,'#01010B');sg.addColorStop(.5,'#030513');sg.addColorStop(1,'#05091C');
+  bx.fillStyle=sg;bx.fillRect(0,0,W,H*.62);
+  for(let i=0;i<200;i++){const sx=(i*173.8)%W,sy=(i*97.3)%(H*.54),a=.18+.48*Math.abs(Math.sin(bt*.38+i*.28));bx.fillStyle='rgba(255,245,215,'+a*.48+')';bx.fillRect(sx,sy,i%8===0?2:1,1);}
+  const mh=bx.createRadialGradient(W*.72,H*.1,0,W*.72,H*.1,125);mh.addColorStop(0,'rgba(220,205,148,.08)');mh.addColorStop(1,'transparent');bx.fillStyle=mh;bx.fillRect(0,0,W,H*.42);
+  bx.save();bx.globalAlpha=.05;for(let c=0;c<4;c++){const cx2=((bt*(8+c*3.5)+c*W*.27))%(W+260)-130,cy2=H*(.05+c*.07),cr=125+c*42,cg=bx.createRadialGradient(cx2,cy2,0,cx2,cy2,cr);cg.addColorStop(0,'rgba(210,215,232,.5)');cg.addColorStop(1,'transparent');bx.fillStyle=cg;bx.fillRect(cx2-cr,cy2-cr*.5,cr*2,cr);}bx.restore();
+  const sea=bx.createLinearGradient(0,H*.56,0,H);sea.addColorStop(0,'#040C1C');sea.addColorStop(.5,'#050E20');sea.addColorStop(1,'#020508');bx.fillStyle=sea;bx.fillRect(0,H*.56,W,H);
+  const hf=bx.createLinearGradient(0,H*.53,0,H*.63);hf.addColorStop(0,'rgba(5,8,20,.8)');hf.addColorStop(1,'transparent');bx.fillStyle=hf;bx.fillRect(0,H*.53,W,H*.1);
+  for(let w=0;w<7;w++){const wy=H*.62+w*22;bx.beginPath();bx.moveTo(0,wy);for(let x=0;x<=W;x+=6)bx.lineTo(x,wy+Math.sin(x*.012+bt*(.58+w*.08)+w*.9)*(2.4+w*.45));bx.strokeStyle='rgba(201,168,76,'+(0.02+w*.01)+')';bx.lineWidth=.7;bx.stroke();}
+  bt+=.016;requestAnimationFrame(drawBG);
+}drawBG();
+
+// ═══════════════════ PARTICLES ═══════════════════
+const pc=document.getElementById('pt-canvas'),px=pc.getContext('2d');
+function rpc(){pc.width=innerWidth;pc.height=innerHeight;}rpc();window.addEventListener('resize',rpc,{passive:true});
+class Pt{constructor(){this.reset(true);}reset(i){this.x=Math.random()*pc.width;this.y=i?Math.random()*pc.height:pc.height+5;this.s=Math.random()*1.3+.28;this.vx=(Math.random()-.5)*.2;this.vy=-(Math.random()*.4+.07);this.op=Math.random()*.45;this.life=Math.random()*185+75;this.ml=this.life;this.e=Math.random()>.74;}tick(){this.x+=this.vx+(mx/innerWidth-.5)*.06;this.y+=this.vy;this.life--;if(this.life<0||this.y<-5)this.reset(false);const a=this.op*(this.life/this.ml);px.beginPath();px.fillStyle=this.e?'rgba(255,108,32,'+a*.62+')':'rgba(201,168,76,'+a*.3+')';px.arc(this.x,this.y,this.s,0,Math.PI*2);px.fill();}}
+const pts=[];for(let i=0;i<90;i++)pts.push(new Pt());
+(function ap(){px.clearRect(0,0,pc.width,pc.height);pts.forEach(p=>p.tick());requestAnimationFrame(ap);})();
+
+// ═══════════════════ LIGHTNING ═══════════════════
+const lc=document.getElementById('lt-canvas'),lx=lc.getContext('2d');
+function rlc(){lc.width=innerWidth;lc.height=innerHeight;}rlc();window.addEventListener('resize',rlc,{passive:true});
+function bolt(x1,y1,x2,y2,d){if(!d)return;const bx2=(x1+x2)/2+(Math.random()-.5)*82,by2=(y1+y2)/2+(Math.random()-.5)*13;lx.beginPath();lx.moveTo(x1,y1);lx.lineTo(bx2,by2);lx.lineTo(x2,y2);lx.strokeStyle='rgba(200,225,255,'+(0.58*(d/3))+')';lx.lineWidth=d*.62;lx.stroke();if(Math.random()>.6&&d>1)bolt(bx2,by2,bx2+(Math.random()-.5)*105,by2+62,d-1);}
+function flash(){lx.clearRect(0,0,lc.width,lc.height);lc.style.opacity='1';bolt(Math.random()*lc.width,0,Math.random()*lc.width,lc.height*.42,3);setTimeout(()=>{lc.style.opacity='0';lx.clearRect(0,0,lc.width,lc.height);},82);}
+setInterval(()=>{if(Math.random()>.56)flash();},3900);
+
+// ═══════════════════ CANVAS ART ENGINE ═══════════════════
+function mkCanvas(id,fallbackW,fallbackH){
+  const c=document.getElementById(id);if(!c)return null;
+  c.width=c.offsetWidth||fallbackW;c.height=c.offsetHeight||fallbackH;
+  return c;
+}
+function marbleBg(ctx,W,H,c0,c1){
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,c0);g.addColorStop(1,c1);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.globalAlpha=.07;for(let i=0;i<50;i++){const x1=Math.random()*W,y1=Math.random()*H,x2=x1+(Math.random()-.5)*W*.4,y2=y1+(Math.random()-.5)*H*.4;const mg=ctx.createLinearGradient(x1,y1,x2,y2);mg.addColorStop(0,'transparent');mg.addColorStop(.5,'rgba(220,200,150,.5)');mg.addColorStop(1,'transparent');ctx.strokeStyle=mg;ctx.lineWidth=Math.random()*.7;ctx.beginPath();ctx.moveTo(x1,y1);ctx.bezierCurveTo(x1+(Math.random()-.5)*60,y1+(Math.random()-.5)*60,x2+(Math.random()-.5)*60,y2+(Math.random()-.5)*60,x2,y2);ctx.stroke();}ctx.restore();
+}
+function stoneFace(ctx,W,H,opts){
+  const {c,ec='rgba(201,168,76,0.8)',bg0='#0A0806',bg1='#050403',details=()=>{}}=opts;
+  marbleBg(ctx,W,H,bg0,bg1);
+  const hx=W/2,hy=H*.27,hr=W*.135;
+  // Ambient glow
+  const halo=ctx.createRadialGradient(hx,H*.4,0,hx,H*.4,W*.55);halo.addColorStop(0,c+'0.07)');halo.addColorStop(1,'transparent');ctx.fillStyle=halo;ctx.fillRect(0,0,W,H);
+  // Body drape
+  const bod=ctx.createLinearGradient(hx-W*.4,hy+hr,hx+W*.4,H*.8);bod.addColorStop(0,c+'0.32)');bod.addColorStop(.5,c+'0.48)');bod.addColorStop(1,c+'0.08)');
+  ctx.fillStyle=bod;ctx.beginPath();ctx.moveTo(hx-W*.38,hy+hr*.7);ctx.bezierCurveTo(hx-W*.45,H*.55,hx-W*.42,H*.7,hx-W*.32,H*.82);ctx.lineTo(hx+W*.32,H*.82);ctx.bezierCurveTo(hx+W*.42,H*.7,hx+W*.45,H*.55,hx+W*.38,hy+hr*.7);ctx.closePath();ctx.fill();
+  // Robe folds
+  ctx.save();ctx.globalAlpha=.14;ctx.strokeStyle=c+'0.9)';ctx.lineWidth=.8;
+  for(let i=0;i<8;i++){ctx.beginPath();ctx.moveTo(hx-W*.3+i*W*.09,hy+hr*.8);ctx.bezierCurveTo(hx-W*.28+i*W*.08,H*.55,hx-W*.26+i*W*.08,H*.68,hx-W*.32+i*W*.1,H*.82);ctx.stroke();}ctx.restore();
+  // Neck
+  ctx.fillStyle=c+'0.42)';ctx.beginPath();ctx.ellipse(hx,hy+hr*.88,hr*.35,hr*.25,0,0,Math.PI*2);ctx.fill();
+  ctx.fillRect(hx-hr*.22,hy+hr*.85,hr*.44,hr*.35);
+  // Head
+  const hg=ctx.createRadialGradient(hx-hr*.25,hy-hr*.25,0,hx,hy,hr*1.4);hg.addColorStop(0,c+'0.88)');hg.addColorStop(.55,c+'0.65)');hg.addColorStop(1,c+'0.18)');
+  ctx.fillStyle=hg;ctx.beginPath();ctx.ellipse(hx,hy,hr,hr*1.22,0,0,Math.PI*2);ctx.fill();
+  // Eyebrows
+  ctx.strokeStyle=c+'0.5)';ctx.lineWidth=2;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(hx-hr*.55,hy-hr*.14);ctx.quadraticCurveTo(hx-hr*.28,hy-hr*.26,hx-hr*.1,hy-hr*.16);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(hx+hr*.55,hy-hr*.14);ctx.quadraticCurveTo(hx+hr*.28,hy-hr*.26,hx+hr*.1,hy-hr*.16);ctx.stroke();
+  // Eyes with glow
+  [[hx-hr*.28,hy],[hx+hr*.28,hy]].forEach(([ex,ey])=>{const eg=ctx.createRadialGradient(ex,ey,0,ex,ey,hr*.14);eg.addColorStop(0,ec);eg.addColorStop(1,'transparent');ctx.fillStyle=eg;ctx.beginPath();ctx.ellipse(ex,ey,hr*.12,hr*.07,0,0,Math.PI*2);ctx.fill();});
+  ctx.strokeStyle=c+'0.55)';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(hx-hr*.42,hy);ctx.quadraticCurveTo(hx-hr*.28,hy-hr*.07,hx-hr*.14,hy);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(hx+hr*.14,hy);ctx.quadraticCurveTo(hx+hr*.28,hy-hr*.07,hx+hr*.42,hy);ctx.stroke();
+  // Nose
+  ctx.strokeStyle=c+'0.38)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(hx,hy-hr*.08);ctx.lineTo(hx-hr*.1,hy+hr*.22);ctx.lineTo(hx+hr*.04,hy+hr*.22);ctx.stroke();
+  // Lips
+  ctx.beginPath();ctx.moveTo(hx-hr*.22,hy+hr*.38);ctx.quadraticCurveTo(hx,hy+hr*.44,hx+hr*.22,hy+hr*.38);ctx.strokeStyle=c+'0.42)';ctx.lineWidth=1.2;ctx.stroke();
+  // Stone cracks
+  ctx.save();ctx.globalAlpha=.13;ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=.5;
+  for(let i=0;i<5;i++){const px2=hx+(Math.random()-.5)*W*.45,py=hy+(Math.random()-.5)*H*.5;ctx.beginPath();ctx.moveTo(px2,py);ctx.lineTo(px2+(Math.random()-.5)*28,py+(Math.random()-.5)*38);ctx.stroke();}ctx.restore();
+  // Custom details
+  details(ctx,W,H,hx,hy,hr,c);
+  // Bottom fade
+  const bf=ctx.createLinearGradient(0,H*.72,0,H);bf.addColorStop(0,'transparent');bf.addColorStop(1,'rgba(6,5,8,1)');ctx.fillStyle=bf;ctx.fillRect(0,H*.72,W,H*.28);
+  // Vignette
+  const vg=ctx.createRadialGradient(W/2,H/2,H*.28,W/2,H/2,H*.75);vg.addColorStop(0,'transparent');vg.addColorStop(1,'rgba(5,4,8,.52)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+}
+
+// ── HOMER ──
+(function(){
+  const cv=mkCanvas('cv-homer',300,400);if(!cv)return;
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  stoneFace(ctx,W,H,{c:'rgba(185,162,118,',bg0:'#100D08',bg1:'#050402',ec:'rgba(170,140,70,0.6)',
+    details:(ctx,W,H,hx,hy,hr,c)=>{
+      // Closed eyes — Homer was blind
+      ctx.strokeStyle=c+'0.55)';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(hx-hr*.42,hy+hr*.02);ctx.quadraticCurveTo(hx-hr*.28,hy+hr*.09,hx-hr*.14,hy+hr*.02);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(hx+hr*.14,hy+hr*.02);ctx.quadraticCurveTo(hx+hr*.28,hy+hr*.09,hx+hr*.42,hy+hr*.02);ctx.stroke();
+      // Long beard
+      ctx.fillStyle=c+'0.42)';ctx.beginPath();ctx.moveTo(hx-hr*.58,hy+hr*.28);ctx.bezierCurveTo(hx-hr*.72,hy+hr*.92,hx-hr*.52,hy+hr*1.48,hx,hy+hr*1.6);ctx.bezierCurveTo(hx+hr*.52,hy+hr*1.48,hx+hr*.72,hy+hr*.92,hx+hr*.58,hy+hr*.28);ctx.closePath();ctx.fill();
+      // Beard lines
+      ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle=c+'1)';ctx.lineWidth=.6;
+      for(let i=0;i<9;i++){ctx.beginPath();ctx.moveTo(hx-hr*.5+i*hr*.12,hy+hr*.45);ctx.quadraticCurveTo(hx-hr*.42+i*hr*.1,hy+hr*1.02,hx-hr*.32+i*hr*.08,hy+hr*1.52);ctx.stroke();}ctx.restore();
+      // Wavy hair
+      ctx.strokeStyle=c+'0.38)';ctx.lineWidth=1.8;ctx.lineCap='round';
+      for(let w=0;w<4;w++){ctx.beginPath();ctx.moveTo(hx-hr*.85+w*hr*.55,hy-hr*.7);ctx.bezierCurveTo(hx-hr*.9+w*hr*.5,hy-hr*1.1,hx-hr*.7+w*hr*.45,hy-hr*1.4,hx-hr*.8+w*hr*.52,hy-hr*1.65);ctx.stroke();}
+      // Laurel wreath hint
+      ctx.strokeStyle='rgba(70,100,45,.32)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(hx,hy-hr*.88,hr*.94,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+      // Museum label
+      ctx.fillStyle='rgba(201,168,76,.25)';ctx.font=`${W*.025}px Cinzel,serif`;ctx.textAlign='center';
+      ctx.fillText('HOMER \u00B7 c. 800 BC \u00B7 MARBLE BUST',W/2,H-12);
+    }
+  });
+})();
+
+// ── TROJAN HORSE ──
+(function(){
+  const cv=mkCanvas('cv-horse',400,340);if(!cv)return;
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  // Night sky with distant fire
+  const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#040208');sky.addColorStop(.6,'#0A0415');sky.addColorStop(1,'#180A02');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  // Troy burning on horizon
+  const f1=ctx.createRadialGradient(W*.12,H*.58,0,W*.12,H*.58,W*.3);f1.addColorStop(0,'rgba(230,80,20,.22)');f1.addColorStop(1,'transparent');ctx.fillStyle=f1;ctx.fillRect(0,0,W,H);
+  const f2=ctx.createRadialGradient(W*.82,H*.6,0,W*.82,H*.6,W*.25);f2.addColorStop(0,'rgba(200,60,15,.18)');f2.addColorStop(1,'transparent');ctx.fillStyle=f2;ctx.fillRect(0,0,W,H);
+  // Stars
+  for(let i=0;i<80;i++){ctx.fillStyle='rgba(255,245,210,'+(0.28+Math.random()*.5)+')';ctx.fillRect(Math.random()*W,Math.random()*H*.5,1,1);}
+  // Ground
+  const grd=ctx.createLinearGradient(0,H*.68,0,H);grd.addColorStop(0,'rgba(28,16,4,.9)');grd.addColorStop(1,'rgba(8,4,1,1)');ctx.fillStyle=grd;ctx.fillRect(0,H*.68,W,H*.32);
+  // Wheels
+  [W/2-W*.17,W/2+W*.17].forEach(wx=>{
+    const wy=H*.74;
+    ctx.beginPath();ctx.arc(wx,wy,W*.055,0,Math.PI*2);ctx.strokeStyle='rgba(75,50,16,.9)';ctx.lineWidth=W*.013;ctx.stroke();
+    for(let s=0;s<6;s++){const a=s*Math.PI/3;ctx.beginPath();ctx.moveTo(wx,wy);ctx.lineTo(wx+Math.cos(a)*W*.05,wy+Math.sin(a)*W*.05);ctx.strokeStyle='rgba(55,36,10,.7)';ctx.lineWidth=W*.006;ctx.stroke();}
+  });
+  // HORSE BODY
+  const hbx=W/2,hby=H*.46;
+  ctx.fillStyle='rgba(88,56,16,.92)';ctx.beginPath();ctx.ellipse(hbx,hby,W*.22,H*.15,0,0,Math.PI*2);ctx.fill();
+  // Belly column
+  ctx.fillStyle='rgba(68,43,10,.85)';ctx.beginPath();ctx.moveTo(hbx-W*.13,hby+H*.09);ctx.lineTo(hbx-W*.13,H*.73);ctx.lineTo(hbx+W*.13,H*.73);ctx.lineTo(hbx+W*.13,hby+H*.09);ctx.closePath();ctx.fill();
+  // Neck
+  ctx.save();ctx.translate(hbx-W*.13,hby-H*.06);ctx.rotate(-.48);ctx.fillStyle='rgba(88,56,16,.88)';ctx.beginPath();ctx.ellipse(0,0,W*.058,H*.14,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  // Head
+  const hdx=hbx-W*.3,hdy=hby-H*.25;
+  ctx.fillStyle='rgba(82,52,14,.92)';ctx.beginPath();ctx.ellipse(hdx,hdy,W*.088,H*.098,-.28,0,Math.PI*2);ctx.fill();
+  // Mane
+  ctx.strokeStyle='rgba(48,30,6,.75)';ctx.lineWidth=W*.011;ctx.lineCap='round';
+  for(let m=0;m<5;m++){ctx.beginPath();ctx.moveTo(hdx-W*.02+m*W*.014,hdy-H*.06);ctx.quadraticCurveTo(hdx-W*.04+m*W*.01,hdy-H*.13,hdx-W*.03+m*W*.011,hdy-H*.18);ctx.stroke();}
+  // Ear
+  ctx.fillStyle='rgba(88,56,16,.9)';ctx.beginPath();ctx.moveTo(hdx+W*.04,hdy-H*.088);ctx.lineTo(hdx+W*.068,hdy-H*.16);ctx.lineTo(hdx+W*.09,hdy-H*.088);ctx.closePath();ctx.fill();
+  // Eye
+  ctx.fillStyle='rgba(0,0,0,.8)';ctx.beginPath();ctx.arc(hdx+W*.018,hdy-.02*H,W*.011,0,Math.PI*2);ctx.fill();
+  // Tail
+  ctx.strokeStyle='rgba(48,30,6,.6)';ctx.lineWidth=W*.007;ctx.lineCap='round';
+  for(let t=0;t<4;t++){ctx.beginPath();ctx.moveTo(hbx+W*.22,hby);ctx.bezierCurveTo(hbx+W*.32,hby+H*.05+t*4,hbx+W*.3,hby+H*.17+t*7,hbx+W*.26,hby+H*.24+t*5);ctx.stroke();}
+  // Wood grain
+  ctx.save();ctx.globalAlpha=.11;ctx.strokeStyle='rgba(38,22,4,1)';ctx.lineWidth=.8;
+  for(let g=0;g<14;g++){ctx.beginPath();ctx.moveTo(hbx-W*.22+g*W*.032,hby-H*.13);ctx.bezierCurveTo(hbx-W*.2+g*W*.032,hby,hbx-W*.18+g*W*.032,hby+H*.07,hbx-W*.22+g*W*.032,hby+H*.13);ctx.stroke();}ctx.restore();
+  // Secret door / soldiers glint
+  ctx.fillStyle='rgba(38,22,4,.4)';ctx.beginPath();ctx.rect(hbx-W*.07,H*.69-W*.07,W*.14,W*.05);ctx.fill();
+  ctx.fillStyle='rgba(201,168,76,.14)';ctx.beginPath();ctx.ellipse(hbx-W*.025,H*.69-W*.045,W*.016,W*.01,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(201,168,76,.11)';ctx.beginPath();ctx.ellipse(hbx+W*.025,H*.69-W*.045,W*.016,W*.01,0,0,Math.PI*2);ctx.fill();
+  // Bottom fade
+  const bf=ctx.createLinearGradient(0,H*.82,0,H);bf.addColorStop(0,'transparent');bf.addColorStop(1,'rgba(6,5,8,1)');ctx.fillStyle=bf;ctx.fillRect(0,H*.82,W,H*.18);
+  // Label
+  ctx.fillStyle='rgba(201,168,76,.25)';ctx.font=`${W*.025}px Cinzel,serif`;ctx.textAlign='center';
+  ctx.fillText('THE TROJAN HORSE \u00B7 TROY BURNS BEYOND',W/2,H-10);
+})();
+
+// ── NOLAN PORTRAIT ──
+(function(){
+  const cv=mkCanvas('cv-nolan',340,390);if(!cv)return;
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  // Cinematic dark background
+  const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#080808');bg.addColorStop(.4,'#111');bg.addColorStop(1,'#050505');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  // Film grain
+  try{const id=ctx.getImageData(0,0,W,H);for(let i=0;i<id.data.length;i+=4){const g=Math.random()*10;id.data[i]+=g;id.data[i+1]+=g;id.data[i+2]+=g;}ctx.putImageData(id,0,0);}catch(e){}
+  // Key light top-left
+  const kl=ctx.createRadialGradient(W*.15,H*.1,0,W*.15,H*.1,W*.9);kl.addColorStop(0,'rgba(255,240,200,.055)');kl.addColorStop(1,'transparent');ctx.fillStyle=kl;ctx.fillRect(0,0,W,H);
+  const hx=W/2+W*.03,hy=H*.33,hr=W*.15;
+  // Dark clothing block
+  ctx.fillStyle='rgba(14,14,14,.98)';ctx.beginPath();ctx.ellipse(hx,H*.65,W*.34,H*.3,0,0,Math.PI*2);ctx.fill();ctx.fillRect(0,H*.55,W,H*.45);
+  // Jacket
+  ctx.fillStyle='rgba(16,16,16,1)';
+  ctx.beginPath();ctx.moveTo(hx-W*.34,H*.52);ctx.lineTo(hx-W*.14,H*.52);ctx.lineTo(hx-W*.04,H*.6);ctx.lineTo(hx-W*.34,H*.72);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(hx+W*.34,H*.52);ctx.lineTo(hx+W*.14,H*.52);ctx.lineTo(hx+W*.04,H*.6);ctx.lineTo(hx+W*.34,H*.72);ctx.closePath();ctx.fill();
+  // Neck
+  ctx.fillStyle='rgba(42,34,28,.9)';ctx.beginPath();ctx.ellipse(hx,H*.52,W*.075,H*.055,0,0,Math.PI*2);ctx.fill();
+  // Face
+  const fg=ctx.createRadialGradient(hx-hr*.38,hy-hr*.28,0,hx,hy,hr*1.45);fg.addColorStop(0,'rgba(56,44,36,.95)');fg.addColorStop(.5,'rgba(42,33,26,.9)');fg.addColorStop(1,'rgba(18,14,10,.55)');ctx.fillStyle=fg;ctx.beginPath();ctx.ellipse(hx,hy,hr,hr*1.26,0,0,Math.PI*2);ctx.fill();
+  // Hair
+  ctx.fillStyle='rgba(11,9,7,.96)';ctx.beginPath();ctx.ellipse(hx,hy-hr*.86,hr*1.02,hr*.5,-.04,0,Math.PI);ctx.fill();ctx.fillRect(hx-hr*1.0,hy-hr*.86,hr*2.0,hr*.48);
+  ctx.beginPath();ctx.ellipse(hx-hr*.9,hy-hr*.18,hr*.17,hr*.62,.18,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(hx+hr*.86,hy-hr*.18,hr*.15,hr*.58,-.18,0,Math.PI*2);ctx.fill();
+  // Eyebrows — strong
+  ctx.strokeStyle='rgba(16,12,8,.92)';ctx.lineWidth=W*.015;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(hx-hr*.54,hy-hr*.22);ctx.quadraticCurveTo(hx-hr*.28,hy-hr*.32,hx-hr*.08,hy-hr*.22);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(hx+hr*.08,hy-hr*.22);ctx.quadraticCurveTo(hx+hr*.28,hy-hr*.32,hx+hr*.54,hy-hr*.22);ctx.stroke();
+  // Eyes
+  ctx.fillStyle='rgba(7,5,3,.93)';ctx.beginPath();ctx.ellipse(hx-hr*.3,hy-hr*.03,hr*.152,hr*.078,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(hx+hr*.3,hy-hr*.03,hr*.152,hr*.078,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(42,34,26,.8)';ctx.beginPath();ctx.arc(hx-hr*.3,hy-hr*.03,hr*.088,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(hx+hr*.3,hy-hr*.03,hr*.088,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(195,175,135,.22)';ctx.beginPath();ctx.arc(hx-hr*.27,hy-hr*.065,hr*.024,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(hx+hr*.33,hy-hr*.065,hr*.024,0,Math.PI*2);ctx.fill();
+  // Nose
+  ctx.strokeStyle='rgba(26,20,14,.48)';ctx.lineWidth=W*.007;ctx.lineCap='butt';
+  ctx.beginPath();ctx.moveTo(hx-hr*.04,hy-hr*.13);ctx.lineTo(hx-hr*.11,hy+hr*.16);ctx.lineTo(hx-hr*.04,hy+hr*.18);ctx.stroke();
+  ctx.strokeStyle='rgba(26,20,14,.28)';ctx.beginPath();ctx.moveTo(hx+hr*.04,hy-hr*.13);ctx.lineTo(hx+hr*.11,hy+hr*.16);ctx.lineTo(hx+hr*.04,hy+hr*.18);ctx.stroke();
+  // Mouth
+  ctx.strokeStyle='rgba(36,26,18,.68)';ctx.lineWidth=W*.009;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(hx-hr*.25,hy+hr*.38);ctx.quadraticCurveTo(hx,hy+hr*.42,hx+hr*.25,hy+hr*.38);ctx.stroke();
+  // Jaw
+  ctx.strokeStyle='rgba(18,14,10,.42)';ctx.lineWidth=W*.011;
+  ctx.beginPath();ctx.moveTo(hx-hr*.86,hy+hr*.28);ctx.quadraticCurveTo(hx-hr*.88,hy+hr*.84,hx,hy+hr*1.09);ctx.quadraticCurveTo(hx+hr*.88,hy+hr*.84,hx+hr*.86,hy+hr*.28);ctx.stroke();
+  // Shadow side
+  const sh=ctx.createLinearGradient(hx+hr*.18,hy,hx+hr,hy);sh.addColorStop(0,'transparent');sh.addColorStop(1,'rgba(5,3,2,.52)');ctx.fillStyle=sh;ctx.beginPath();ctx.ellipse(hx,hy,hr,hr*1.26,0,0,Math.PI*2);ctx.fill();
+  // Top fade + bottom fade
+  const tf=ctx.createLinearGradient(0,0,0,H*.07);tf.addColorStop(0,'rgba(6,5,8,.82)');tf.addColorStop(1,'transparent');ctx.fillStyle=tf;ctx.fillRect(0,0,W,H*.07);
+  const btf=ctx.createLinearGradient(0,H*.82,0,H);btf.addColorStop(0,'transparent');btf.addColorStop(1,'rgba(6,5,8,1)');ctx.fillStyle=btf;ctx.fillRect(0,H*.82,W,H*.18);
+  // Label
+  ctx.fillStyle='rgba(201,168,76,.26)';ctx.font=`${W*.025}px Cinzel,serif`;ctx.textAlign='center';
+  ctx.fillText('CHRISTOPHER NOLAN \u00B7 DIRECTOR',W/2,H-11);
+})();
+
+// ── CHARACTER PORTRAITS ──
+const charDefs=[
+  {id:'cv-odysseus',bg0:'#0A0700',bg1:'#050300',c:'rgba(176,146,86,',ec:'rgba(218,178,78,0.9)',
+   det:(ctx,W,H,hx,hy,hr,c)=>{
+    ctx.fillStyle=c+'0.48)';ctx.beginPath();ctx.ellipse(hx,hy-hr*.96,hr*.88,hr*.48,0,Math.PI,Math.PI*2);ctx.fill();
+    ctx.fillStyle=c+'0.52)';ctx.beginPath();ctx.rect(hx-hr*.88,hy-hr*.54,hr*.21,hr*.58);ctx.fill();ctx.beginPath();ctx.rect(hx+hr*.67,hy-hr*.54,hr*.21,hr*.58);ctx.fill();
+    ctx.strokeStyle='rgba(175,38,18,.5)';ctx.lineWidth=hr*.17;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(hx,hy-hr*1.48);ctx.lineTo(hx+hr*.38,hy-hr*1.04);ctx.stroke();
+    ctx.strokeStyle=c+'0.28)';ctx.lineWidth=W*.011;ctx.beginPath();ctx.moveTo(hx+W*.22,H*.14);ctx.lineTo(hx+W*.28,H*.8);ctx.stroke();
+    ctx.strokeStyle=c+'0.22)';ctx.lineWidth=W*.017;ctx.beginPath();ctx.arc(hx-W*.18,H*.48,W*.22,Math.PI*.8,Math.PI*1.8);ctx.stroke();
+   }},
+  {id:'cv-athena',bg0:'#050A14',bg1:'#020508',c:'rgba(155,178,210,',ec:'rgba(135,198,255,0.9)',
+   det:(ctx,W,H,hx,hy,hr,c)=>{
+    ctx.fillStyle=c+'0.42)';ctx.beginPath();ctx.ellipse(hx,hy-hr*.88,hr*.9,hr*.56,0,Math.PI,Math.PI*2);ctx.fill();
+    ctx.fillStyle=c+'0.52)';ctx.beginPath();ctx.rect(hx-hr*.08,hy-hr*.63,hr*.16,hr*.44);ctx.fill();
+    ctx.strokeStyle='rgba(201,168,76,.42)';ctx.lineWidth=hr*.18;ctx.beginPath();ctx.moveTo(hx-hr*.48,hy-hr*1.42);ctx.quadraticCurveTo(hx,hy-hr*1.62,hx+hr*.48,hy-hr*1.42);ctx.stroke();
+    ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle=c+'1)';ctx.lineWidth=.8;for(let r=0;r<4;r++)for(let cc=0;cc<5;cc++){const sx=hx-W*.24+cc*W*.12+(r%2)*W*.06,sy=H*.5+r*H*.05;ctx.beginPath();ctx.arc(sx,sy,W*.048,0,Math.PI);ctx.stroke();}ctx.restore();
+    const og=ctx.createRadialGradient(hx+hr*.72,H*.27,0,hx+hr*.72,H*.27,hr*.07);og.addColorStop(0,'rgba(135,198,255,.2)');og.addColorStop(1,'transparent');ctx.fillStyle=og;ctx.beginPath();ctx.arc(hx+hr*.72,H*.27,hr*.07,0,Math.PI*2);ctx.fill();
+   }},
+  {id:'cv-poseidon',bg0:'#010812',bg1:'#010408',c:'rgba(75,128,188,',ec:'rgba(75,158,255,0.9)',
+   det:(ctx,W,H,hx,hy,hr,c)=>{
+    ctx.fillStyle=c+'0.48)';ctx.beginPath();ctx.moveTo(hx-hr*.58,hy+hr*.22);ctx.bezierCurveTo(hx-hr*.84,hy+hr*1.08,hx-hr*.58,hy+hr*1.68,hx,hy+hr*1.82);ctx.bezierCurveTo(hx+hr*.58,hy+hr*1.68,hx+hr*.84,hy+hr*1.08,hx+hr*.58,hy+hr*.22);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=c+'0.38)';ctx.lineWidth=W*.014;ctx.lineCap='round';
+    for(let w=0;w<5;w++){ctx.beginPath();ctx.moveTo(hx-hr*.5+w*hr*.24,hy-hr*.78);ctx.bezierCurveTo(hx-hr*.6+w*hr*.22,hy-hr*1.18,hx-hr*.4+w*hr*.22,hy-hr*1.48,hx-hr*.5+w*hr*.24,hy-hr*1.68);ctx.stroke();}
+    const tx=hx+W*.18,ty=H*.14;ctx.strokeStyle='rgba(201,168,76,.62)';ctx.lineWidth=W*.013;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx,H*.82);ctx.stroke();
+    ctx.lineWidth=W*.009;[tx-W*.058,tx,tx+W*.058].forEach((x,i)=>{ctx.beginPath();ctx.moveTo(x,ty+(i===1?0:H*.038));ctx.lineTo(x,ty-H*.068+(i===1?0:H*.038));ctx.stroke();});
+    [tx-W*.058,tx,tx+W*.058].forEach(x=>{const tg=ctx.createRadialGradient(x,ty-H*.068,0,x,ty-H*.068,W*.038);tg.addColorStop(0,'rgba(75,158,255,.38)');tg.addColorStop(1,'transparent');ctx.fillStyle=tg;ctx.fillRect(x-W*.04,ty-H*.11,W*.08,W*.08);});
+   }},
+  {id:'cv-circe',bg0:'#0A0312',bg1:'#050108',c:'rgba(158,98,198,',ec:'rgba(218,118,255,0.95)',
+   det:(ctx,W,H,hx,hy,hr,c)=>{
+    ctx.fillStyle=c+'0.32)';ctx.beginPath();ctx.moveTo(hx-hr*.84,hy-hr*.58);ctx.bezierCurveTo(hx-hr*1.18,hy+hr*.48,hx-hr*.98,H*.63,hx-hr*.68,H*.68);ctx.lineTo(hx-hr*.42,H*.68);ctx.lineTo(hx-hr*.28,hy+hr*.18);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(hx+hr*.84,hy-hr*.58);ctx.bezierCurveTo(hx+hr*1.18,hy+hr*.48,hx+hr*.98,H*.63,hx+hr*.68,H*.68);ctx.lineTo(hx+hr*.42,H*.68);ctx.lineTo(hx+hr*.28,hy+hr*.18);ctx.closePath();ctx.fill();
+    ctx.save();ctx.globalAlpha=.2;const ss=['\u2295','\u22c6','\u25c8','\u2726'];ss.forEach((s,i)=>{const a=i*(Math.PI/2),r=W*.36;ctx.fillStyle='rgba(200,100,255,1)';ctx.font=`${W*.048}px serif`;ctx.textAlign='center';ctx.fillText(s,hx+Math.cos(a)*r,H*.35+Math.sin(a)*H*.14);});ctx.restore();
+    const cg=ctx.createRadialGradient(hx+W*.24,H*.5,0,hx+W*.24,H*.5,W*.09);cg.addColorStop(0,'rgba(200,100,255,.32)');cg.addColorStop(1,'transparent');ctx.fillStyle=cg;ctx.fillRect(hx+W*.12,H*.43,W*.28,W*.21);
+    const pm=ctx.createLinearGradient(0,H*.64,0,H*.78);pm.addColorStop(0,'transparent');pm.addColorStop(1,'rgba(115,28,155,.14)');ctx.fillStyle=pm;ctx.fillRect(0,H*.64,W,H*.2);
+   }},
+  {id:'cv-penelope',bg0:'#080610',bg1:'#040308',c:'rgba(178,162,198,',ec:'rgba(178,158,218,0.8)',
+   det:(ctx,W,H,hx,hy,hr,c)=>{
+    ctx.fillStyle=c+'0.28)';ctx.beginPath();ctx.ellipse(hx,hy-hr*.78,hr*1.04,hr*.53,0,Math.PI,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(hx-hr*.9,hy-hr*.32);ctx.bezierCurveTo(hx-hr*1.08,hy+hr*.78,hx-hr*.78,H*.58,hx-hr*.48,H*.6);ctx.lineTo(hx-hr*.22,H*.6);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(hx+hr*.9,hy-hr*.32);ctx.bezierCurveTo(hx+hr*1.08,hy+hr*.78,hx+hr*.78,H*.58,hx+hr*.48,H*.6);ctx.lineTo(hx+hr*.22,H*.6);ctx.closePath();ctx.fill();
+    ctx.save();ctx.globalAlpha=.14;ctx.strokeStyle=c+'1)';ctx.lineWidth=.7;
+    for(let t=0;t<8;t++){ctx.beginPath();ctx.moveTo(hx-W*.24+t*W*.07,H*.54);ctx.lineTo(hx-W*.18+t*W*.065,H*.7);ctx.stroke();}
+    for(let t=0;t<4;t++){ctx.beginPath();ctx.moveTo(hx-W*.21,H*.56+t*H*.038);ctx.lineTo(hx+W*.04,H*.56+t*H*.038);ctx.stroke();}ctx.restore();
+    ctx.strokeStyle='rgba(201,168,76,.38)';ctx.lineWidth=W*.011;ctx.beginPath();ctx.arc(hx,hy-hr*.92,hr*.54,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+    const gem=ctx.createRadialGradient(hx,hy-hr*1.44,0,hx,hy-hr*1.44,W*.023);gem.addColorStop(0,'rgba(178,148,218,.78)');gem.addColorStop(1,'transparent');ctx.fillStyle=gem;ctx.beginPath();ctx.arc(hx,hy-hr*1.44,W*.023,0,Math.PI*2);ctx.fill();
+   }},
+  {id:'cv-telemachus',bg0:'#060A08',bg1:'#030504',c:'rgba(158,172,148,',ec:'rgba(158,198,138,0.8)',
+   det:(ctx,W,H,hx,hy,hr,c)=>{
+    ctx.strokeStyle='rgba(201,168,76,.32)';ctx.lineWidth=W*.013;ctx.beginPath();ctx.arc(hx,hy-hr*.7,hr*.9,Math.PI*1.04,Math.PI*1.96);ctx.stroke();
+    const sx=hx+W*.2,sy=H*.44;ctx.fillStyle='rgba(201,168,76,.28)';ctx.beginPath();ctx.rect(sx-W*.018,sy,W*.036,H*.11);ctx.fill();ctx.beginPath();ctx.rect(sx-W*.076,sy+H*.038,W*.152,W*.015);ctx.fill();
+    ctx.strokeStyle=c+'0.22)';ctx.lineWidth=W*.006;
+    ctx.beginPath();ctx.moveTo(hx-hr*.36,hy+hr*.1);ctx.quadraticCurveTo(hx-hr*.24,hy+hr*.14,hx-hr*.12,hy+hr*.1);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(hx+hr*.12,hy+hr*.1);ctx.quadraticCurveTo(hx+hr*.24,hy+hr*.14,hx+hr*.36,hy+hr*.1);ctx.stroke();
+   }}
+];
+charDefs.forEach(({id,bg0,bg1,c,ec,det})=>{
+  const cv=mkCanvas(id,290,440);if(!cv)return;
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  stoneFace(ctx,W,H,{c,bg0,bg1,ec,details:det});
+});
+
+// ── GODS & MONSTERS CANVASES ──
+function gdCanvas(id,fn){
+  const cv=mkCanvas(id,250,265);if(!cv)return;
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  let t=Math.random()*100;
+  (function loop(){ctx.clearRect(0,0,W,H);fn(ctx,W,H,t);t+=.016;requestAnimationFrame(loop);})();
+}
+gdCanvas('vd-poly',(ctx,W,H,t)=>{
+  const bg=ctx.createRadialGradient(W/2,H*.4,0,W/2,H*.4,W*.7);bg.addColorStop(0,'rgba(40,15,5,.8)');bg.addColorStop(1,'rgba(5,2,1,1)');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const ey=H*.38+Math.sin(t*.5)*4,er=W*.28;
+  ctx.save();ctx.shadowBlur=38;ctx.shadowColor='rgba(220,100,30,.78)';
+  const iris=ctx.createRadialGradient(W/2,ey,0,W/2,ey,er*.5);iris.addColorStop(0,'rgba(228,118,28,1)');iris.addColorStop(.6,'rgba(158,58,8,.9)');iris.addColorStop(1,'transparent');
+  ctx.beginPath();ctx.ellipse(W/2,ey,er*.52,er*.38,0,0,Math.PI*2);ctx.fillStyle=iris;ctx.fill();
+  ctx.beginPath();ctx.ellipse(W/2,ey,er*.14,er*.14,0,0,Math.PI*2);ctx.fillStyle='rgba(5,2,1,1)';ctx.fill();
+  ctx.beginPath();ctx.ellipse(W/2,ey,er,er*.64,0,0,Math.PI*2);ctx.strokeStyle='rgba(180,70,15,.4)';ctx.lineWidth=2;ctx.stroke();
+  const bl=Math.max(0,Math.sin(t*.3)*.15)*er*.64;ctx.beginPath();ctx.ellipse(W/2,ey-er*.64+bl,er,bl+1,0,0,Math.PI);ctx.fillStyle='rgba(28,8,2,.96)';ctx.fill();ctx.restore();
+  const f=ctx.createLinearGradient(0,H*.7,0,H);f.addColorStop(0,'transparent');f.addColorStop(1,'rgba(6,5,8,.96)');ctx.fillStyle=f;ctx.fillRect(0,H*.7,W,H*.3);
+});
+gdCanvas('vd-charybdis',(ctx,W,H,t)=>{
+  ctx.fillStyle='rgba(2,5,15,1)';ctx.fillRect(0,0,W,H);
+  for(let r=W*.44;r>4;r-=7){const a=t*(1.2+r*.008)+r*.14,op=Math.max(0,(W*.44-r)/(W*.44))*.68;const c=ctx.createLinearGradient(W/2-r,H*.44-r,W/2+r,H*.44+r);c.addColorStop(0,`rgba(10,30,80,${op})`);c.addColorStop(.5,`rgba(18,58,138,${op*.58})`);c.addColorStop(1,'transparent');ctx.beginPath();ctx.arc(W/2+Math.cos(a)*r*.02,H*.44+Math.sin(a)*r*.02,r,0,Math.PI*2);ctx.strokeStyle=c;ctx.lineWidth=.8;ctx.stroke();}
+  const g=ctx.createRadialGradient(W/2,H*.44,0,W/2,H*.44,W*.14);g.addColorStop(0,'rgba(28,78,198,.38)');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const f=ctx.createLinearGradient(0,H*.74,0,H);f.addColorStop(0,'transparent');f.addColorStop(1,'rgba(6,5,8,.96)');ctx.fillStyle=f;ctx.fillRect(0,H*.74,W,H*.26);
+});
+gdCanvas('vd-scylla',(ctx,W,H,t)=>{
+  ctx.fillStyle='rgba(3,2,8,1)';ctx.fillRect(0,0,W,H);
+  for(let n=0;n<6;n++){const base=W*(.1+n*.16),ph=n*1.1+t*.4;ctx.beginPath();ctx.moveTo(base,H*.8);for(let y=H*.8;y>H*.05;y-=4){const x=base+Math.sin(ph+y*.018)*(12+n*4)*(1-y/H*.5);ctx.lineTo(x,y);}ctx.strokeStyle=`rgba(58,18,78,${0.33+n*.06})`;ctx.lineWidth=5-n*.4;ctx.lineCap='round';ctx.stroke();const hx=base+Math.sin(ph)*18,hy=H*.08+Math.sin(t*.6+n)*.8,hg=ctx.createRadialGradient(hx,hy,0,hx,hy,15);hg.addColorStop(0,'rgba(178,58,198,.58)');hg.addColorStop(1,'transparent');ctx.fillStyle=hg;ctx.fillRect(hx-15,hy-15,30,30);}
+  const f=ctx.createLinearGradient(0,H*.74,0,H);f.addColorStop(0,'transparent');f.addColorStop(1,'rgba(6,5,8,.96)');ctx.fillStyle=f;ctx.fillRect(0,H*.74,W,H*.26);
+});
+gdCanvas('vd-sirens',(ctx,W,H,t)=>{
+  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#030610');bg.addColorStop(1,'#060312');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  for(let i=0;i<2;i++){const fx=W*(.28+i*.44),fy=H*.32+Math.sin(t*.4+i)*(H*.05);ctx.save();ctx.shadowBlur=24;ctx.shadowColor='rgba(201,168,76,.48)';
+  const fg=ctx.createRadialGradient(fx,fy,0,fx,fy,W*.12);fg.addColorStop(0,'rgba(201,168,76,.18)');fg.addColorStop(1,'transparent');ctx.fillStyle=fg;ctx.fillRect(fx-W*.12,fy-H*.12,W*.24,H*.24);ctx.restore();
+  // Feathers drifting
+  for(let f=0;f<6;f++){const fa=f*1.05+t*.2+i;const fr=W*(.1+f*.04);const fxx=fx+Math.cos(fa)*fr,fyy=fy+Math.sin(fa)*fr+t*8%(H*.5);ctx.save();ctx.translate(fxx,fyy%H);ctx.rotate(fa+t*.3);ctx.fillStyle='rgba(220,200,140,'+(0.12+Math.sin(t+f)*.08)+')';ctx.beginPath();ctx.ellipse(0,0,W*.012,H*.032,0,0,Math.PI*2);ctx.fill();ctx.restore();}}
+  // Calm water
+  for(let w=0;w<4;w++){const wy=H*.65+w*14;ctx.beginPath();ctx.moveTo(0,wy);for(let x=0;x<=W;x+=5)ctx.lineTo(x,wy+Math.sin(x*.02+t*.4+w)*(2+w));ctx.strokeStyle='rgba(201,168,76,'+(0.05-w*.008)+')';ctx.lineWidth=.8;ctx.stroke();}
+  const f=ctx.createLinearGradient(0,H*.78,0,H);f.addColorStop(0,'transparent');f.addColorStop(1,'rgba(6,5,8,.96)');ctx.fillStyle=f;ctx.fillRect(0,H*.78,W,H*.22);
+});
+gdCanvas('vd-lotus',(ctx,W,H,t)=>{
+  ctx.fillStyle='rgba(8,3,15,1)';ctx.fillRect(0,0,W,H);
+  for(let f=0;f<18;f++){const fx=(f*W/18+t*7)%W,fy=H*.3+Math.sin(t*.4+f)*(H*.18),fs=5+Math.sin(t*.2+f*1.3)*2;ctx.save();ctx.translate(fx,fy);ctx.rotate(t*.2+f);ctx.fillStyle=`rgba(${148+f*4},${58+f*7},${198},${0.14+Math.sin(t*.3+f)*.08})`;for(let p=0;p<5;p++){ctx.save();ctx.rotate((p/5)*Math.PI*2);ctx.beginPath();ctx.ellipse(fs,0,fs*.48,fs,0,0,Math.PI*2);ctx.fill();ctx.restore();}ctx.restore();}
+  const g=ctx.createRadialGradient(W/2,H*.4,0,W/2,H*.4,W*.5);g.addColorStop(0,'rgba(98,38,158,.1)');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const f=ctx.createLinearGradient(0,H*.7,0,H);f.addColorStop(0,'transparent');f.addColorStop(1,'rgba(6,5,8,.96)');ctx.fillStyle=f;ctx.fillRect(0,H*.7,W,H*.3);
+});
+gdCanvas('vd-calypso',(ctx,W,H,t)=>{
+  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#050210');bg.addColorStop(1,'#0A0318');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  for(let s=0;s<40;s++){const sx=(s*193.8)%W,sy=(s*117.4)%(H*.5),a=.2+.4*Math.abs(Math.sin(t*.3+s*.4));ctx.fillStyle='rgba(255,245,200,'+a*.5+')';ctx.fillRect(sx,sy,1,1);}
+  const moon=ctx.createRadialGradient(W*.7,H*.18,0,W*.7,H*.18,W*.18);moon.addColorStop(0,'rgba(220,200,140,.3)');moon.addColorStop(.5,'rgba(201,168,76,.08)');moon.addColorStop(1,'transparent');ctx.fillStyle=moon;ctx.fillRect(0,0,W,H*.5);
+  for(let w=0;w<5;w++){const wy=H*.6+w*14;ctx.beginPath();ctx.moveTo(0,wy);for(let x=0;x<=W;x+=5)ctx.lineTo(x,wy+Math.sin(x*.015+t*.35+w)*(3+w));ctx.strokeStyle='rgba(201,168,76,'+(0.06-w*.008)+')';ctx.lineWidth=.8;ctx.stroke();}
+  const isle=ctx.createLinearGradient(0,H*.5,0,H*.65);isle.addColorStop(0,'rgba(12,8,3,.9)');isle.addColorStop(1,'rgba(6,4,1,1)');ctx.fillStyle=isle;ctx.beginPath();ctx.moveTo(0,H*.7);ctx.quadraticCurveTo(W*.3,H*.52,W*.5,H*.54);ctx.quadraticCurveTo(W*.7,H*.56,W,H*.7);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
+  const f=ctx.createLinearGradient(0,H*.78,0,H);f.addColorStop(0,'transparent');f.addColorStop(1,'rgba(6,5,8,.96)');ctx.fillStyle=f;ctx.fillRect(0,H*.78,W,H*.22);
+});
+gdCanvas('vd-underworld',(ctx,W,H,t)=>{
+  ctx.fillStyle='rgba(2,2,8,1)';ctx.fillRect(0,0,W,H);
+  for(let g=0;g<8;g++){const gx=W*(.1+g*.11)+Math.sin(t*.15+g)*18,gy=H*(.2+Math.sin(t*.08+g*.7)*.14);const grad=ctx.createLinearGradient(gx,gy,gx,gy+H*.42);grad.addColorStop(0,`rgba(138,178,218,${0.035+Math.sin(t*.2+g)*.022})`);grad.addColorStop(.3,`rgba(98,138,198,${0.025+Math.sin(t*.2+g)*.015})`);grad.addColorStop(1,'transparent');ctx.fillStyle=grad;ctx.beginPath();ctx.ellipse(gx,gy,15+g*2,H*.22,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(gx-14,gy);ctx.quadraticCurveTo(gx+Math.sin(t*.3+g)*9,gy+H*.22,gx,gy+H*.42);ctx.quadraticCurveTo(gx+9,gy+H*.22,gx+14,gy);ctx.fill();}
+  const bg=ctx.createLinearGradient(0,H*.58,0,H);bg.addColorStop(0,'transparent');bg.addColorStop(1,'rgba(6,5,8,.98)');ctx.fillStyle=bg;ctx.fillRect(0,H*.58,W,H*.42);
+});
+gdCanvas('vd-poseidon',(ctx,W,H,t)=>{
+  ctx.fillStyle='rgba(1,5,14,1)';ctx.fillRect(0,0,W,H);
+  for(let w=0;w<8;w++){const wy=H*.5+w*16+Math.sin(t*.4+w)*8;ctx.beginPath();ctx.moveTo(0,wy);for(let x=0;x<=W;x+=5)ctx.lineTo(x,wy+Math.sin(x*.018+t*(0.55+w*.07)+w)*(4+w*1.2));ctx.strokeStyle='rgba(42,88,158,'+(0.08+w*.02)+')';ctx.lineWidth=1+w*.1;ctx.stroke();}
+  const ts=ctx.createRadialGradient(W/2,H*.22,0,W/2,H*.22,W*.14);ts.addColorStop(0,'rgba(201,168,76,.28)');ts.addColorStop(1,'transparent');ctx.fillStyle=ts;ctx.fillRect(0,0,W,H*.5);
+  ctx.strokeStyle='rgba(201,168,76,.55)';ctx.lineWidth=W*.012;ctx.beginPath();ctx.moveTo(W/2,H*.08);ctx.lineTo(W/2,H*.62);ctx.stroke();ctx.lineWidth=W*.009;
+  [[W/2-W*.056,H*.1],[W/2,H*.07],[W/2+W*.056,H*.1]].forEach(([x,y])=>{ctx.beginPath();ctx.moveTo(x,y+H*.004);ctx.lineTo(x,y-H*.065);ctx.stroke();});
+  const f=ctx.createLinearGradient(0,H*.75,0,H);f.addColorStop(0,'transparent');f.addColorStop(1,'rgba(6,5,8,.96)');ctx.fillStyle=f;ctx.fillRect(0,H*.75,W,H*.25);
+});
+
+// ═══════════════════ INTRO ═══════════════════
+(function(){
+  const intro=document.getElementById('intro'),iq=document.getElementById('iq'),ifog=document.getElementById('ifog'),ifl=document.getElementById('ifl');
+  setTimeout(()=>{iq.style.transition='opacity 2.5s ease';iq.style.opacity='1';},700);
+  setTimeout(()=>{ifl.style.transition='opacity .05s';ifl.style.opacity='1';setTimeout(()=>{ifl.style.transition='opacity .15s';ifl.style.opacity='0';},55);},4900);
+  setTimeout(()=>{ifog.style.transition='opacity 2s ease';ifog.style.opacity='1';iq.style.transition='opacity 1.2s ease';iq.style.opacity='0';},5300);
+  setTimeout(()=>{intro.style.transition='opacity 1.8s ease';intro.style.opacity='0';setTimeout(()=>{intro.style.display='none';document.getElementById('hbadge').classList.add('vis');setTimeout(()=>document.getElementById('ht').classList.add('vis'),200);setTimeout(()=>document.getElementById('hs').classList.add('vis'),500);setTimeout(()=>document.getElementById('hd').classList.add('vis'),800);setTimeout(()=>document.getElementById('nav').classList.add('show'),1100);},1800);},6900);
+})();
+
+// ═══════════════════ REVEAL ═══════════════════
+const obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('on');}),{threshold:.07,rootMargin:'0px 0px -32px 0px'});
+document.querySelectorAll('.r,.r2,.r3,.tli').forEach(el=>obs.observe(el));
+
+// ═══════════════════ ENDING ═══════════════════
+new IntersectionObserver(entries=>{if(entries[0].isIntersecting){const eq=document.getElementById('eq'),es=document.getElementById('es');setTimeout(()=>{eq.style.transition='opacity 3s ease';eq.style.opacity='1';},350);setTimeout(()=>{es.style.transition='opacity 2s ease';es.style.opacity='.48';},3000);}},{threshold:.28}).observe(document.getElementById('ending'));
+
+// ═══════════════════ RAIL HINTS ═══════════════════
+['bkrail','filmrail'].forEach(id=>{const r=document.getElementById(id);if(!r)return;new IntersectionObserver(entries=>{if(entries[0].isIntersecting){setTimeout(()=>{r.scrollTo({left:68,behavior:'smooth'});setTimeout(()=>r.scrollTo({left:0,behavior:'smooth'}),750);},480);}},{threshold:.5}).observe(r);});
+
+// ═══════════════════ PARALLAX ═══════════════════
+const hcnt=document.getElementById('hcnt');
+document.addEventListener('mousemove',e=>{if(hcnt)hcnt.style.transform='translate('+(e.clientX/innerWidth-.5)*14*.22+'px,'+(e.clientY/innerHeight-.5)*7*.22+'px)';},{passive:true});
+
+// ═══════════════════ OWL EASTER EGG ═══════════════════
+const owl=document.getElementById('owl');let owlOut=false;
+setInterval(()=>{if(!owlOut&&Math.random()>.86){owlOut=true;owl.style.left=(Math.random()*(innerWidth-50))+'px';owl.style.top=(Math.random()*(innerHeight-50))+'px';owl.style.opacity='.62';setTimeout(()=>{owl.style.opacity='0';setTimeout(()=>owlOut=false,1200);},2600);}},14000);
+console.log('%c\\u{1F989} Athena watches.','color:#C9A84C;font-family:serif;font-size:14px;');
+console.log('%cODYSSEY \\u00B7 Christopher Nolan \\u00B7 July 17, 2026','color:#F0D080;font-family:serif;');
+</script>
+</body>
+</html>"""
+
+with open('/mnt/user-data/outputs/odyssey.html', 'w') as f:
+    f.write(html)
+print(f"Done. {len(html):,} chars")
+PYEOF
+python3 /tmp/build_odyssey.py
